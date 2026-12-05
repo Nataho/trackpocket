@@ -1,0 +1,170 @@
+<%- include('../partials/app-head', { pageTitle: record.title, active: 'records' }) %>
+
+<div class="page-head page-head--record">
+  <div>
+    <a class="back-link" href="/records">
+      <%- icon('arrow-left') %> All records
+    </a>
+    <div class="record-heading">
+      <span class="record-icon record-icon--lg <%= record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
+        <%- icon(recordIconName(record)) %>
+      </span>
+      <div>
+        <p class="eyebrow"><%= recordBadge(record) %> · <%= formatDate(record.occurred_on) %></p>
+        <h1><%= record.title %></h1>
+        <p class="page-sub">
+          <%= record.category_name || record.account_name %>
+          <% if (record.category_name) { %> · <%= record.account_name %><% } %>
+          <% if (record.loan_id) { %> · linked to a loan<% } %>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="page-actions">
+    <% if (!record.loan_id) { %>
+      <a class="btn btn-secondary" href="/records/<%= record.id %>/edit">
+        <%- icon('pencil') %> Edit
+      </a>
+    <% } else { %>
+      <a class="btn btn-secondary" href="/loans/<%= record.loan_id %>">
+        <%- icon('coins') %> Open loan
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<% if (notice) { %>
+  <div class="alert alert--info" role="status">
+    <%- icon('info') %><span><%= notice %></span>
+  </div>
+<% } %>
+
+<div class="detail-grid">
+  <section class="panel detail-card">
+    <span class="detail-label">Amount</span>
+    <div class="detail-amount is-<%= recordDirection(record.kind) %>">
+      <% if (record.kind === 'income') { %>+<% } else if (record.kind === 'expense') { %>−<% } %>
+      <span>₱<%= moneyParts(record.amount_cents).whole %></span><span class="detail-cents">.<%= moneyParts(record.amount_cents).fraction %></span>
+    </div>
+
+    <dl class="detail-list">
+      <div>
+        <dt>Type</dt>
+        <dd><%= recordBadge(record) %></dd>
+      </div>
+      <div>
+        <dt>Wallet</dt>
+        <dd><%= record.account_name %> <span class="muted-text">(<%= accountLabel(record.account_kind) %>)</span></dd>
+      </div>
+      <% if (record.kind === 'transfer') { %>
+        <div>
+          <dt>Destination</dt>
+          <dd><%= record.transfer_account_name %></dd>
+        </div>
+      <% } else { %>
+        <div>
+          <dt>Category</dt>
+          <dd>
+            <% if (record.category_name) { %>
+              <span class="inline-category"><span class="category-icon"><%- icon(record.category_icon) %></span><%= record.category_name %></span>
+            <% } else { %>
+              <span class="muted-text">No category</span>
+            <% } %>
+          </dd>
+        </div>
+      <% } %>
+      <div>
+        <dt>Date</dt>
+        <dd><%= formatDate(record.occurred_on) %></dd>
+      </div>
+      <div>
+        <dt>Recorded</dt>
+        <dd><%= dateTimeLabel(record.created_at) %></dd>
+      </div>
+    </dl>
+
+    <% if (record.note) { %>
+      <div class="detail-note">
+        <span class="detail-label">Description</span>
+        <p><%= record.note %></p>
+      </div>
+    <% } %>
+
+    <% if (record.loan_id) { %>
+      <div class="alert alert--info alert--inline">
+        <%- icon('info') %>
+        <span>
+          This cash movement belongs to the loan with <strong><%= record.loan_person %></strong>.
+          <a href="/loans/<%= record.loan_id %>">Edit the amount or date from the loan page</a>.
+          Photos can still be added here.
+        </span>
+      </div>
+    <% } %>
+  </section>
+
+  <aside class="detail-side">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Photos</h2>
+          <p><%= record.photos.length %> of <%= maxPhotos %> used.</p>
+        </div>
+      </div>
+
+      <% if (record.photos.length) { %>
+        <div class="photo-grid">
+          <% record.photos.forEach((photo) => { %>
+            <div class="photo-item">
+              <a href="/photos/<%= photo.id %>" data-lightbox="/photos/<%= photo.id %>"
+                 class="photo-thumb" aria-label="Open photo">
+                <img src="/photos/<%= photo.id %>" alt="Photo for <%= record.title %>" loading="lazy">
+              </a>
+              <form method="post" action="/photos/<%= photo.id %>/delete"
+                    data-confirm="Remove this photo? The record will stay.">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="photo-delete" type="submit" aria-label="Remove photo">
+                  <%- icon('trash') %>
+                </button>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty-media">
+          <span class="empty-icon"><%- icon('camera') %></span>
+          <p>No photos yet.</p>
+        </div>
+      <% } %>
+
+      <% if (record.photos.length < maxPhotos) { %>
+        <form class="photo-upload" data-photo-form data-record-id="<%= record.id %>" data-remaining="<%= maxPhotos - record.photos.length %>" action="/records/<%= record.id %>/photos">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-photo-input>
+          <button class="btn btn-secondary btn-block" type="button" data-photo-choose>
+            <%- icon('camera') %> Add photos
+          </button>
+          <p class="field-hint">Up to <%= maxPhotos - record.photos.length %> more, 5 MB each.</p>
+          <p class="field-error" data-photo-error hidden></p>
+        </form>
+      <% } %>
+    </section>
+
+    <% if (!record.loan_id) { %>
+      <section class="panel danger-zone">
+        <div>
+          <h3>Delete record</h3>
+          <p>This removes the record and its photos from the server.</p>
+        </div>
+        <form method="post" action="/records/<%= record.id %>/delete"
+              data-confirm="Delete “<%= record.title %>” and its photos? This cannot be undone.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-danger btn-sm" type="submit">
+            <%- icon('trash') %> Delete
+          </button>
+        </form>
+      </section>
+    <% } %>
+  </aside>
+</div>
+
+<%- include('../partials/app-foot') %>

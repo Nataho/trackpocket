@@ -1,0 +1,171 @@
+<%- include('../partials/app-head', { pageTitle: recordId ? 'Edit record' : 'Add record', active: 'records' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="<%= recordId ? `/records/${recordId}` : '/records' %>">
+      <%- icon('arrow-left') %> <%= recordId ? 'Back to record' : 'Back to records' %>
+    </a>
+    <h1><%= recordId ? 'Edit record' : 'Add a record' %></h1>
+    <p class="page-sub">
+      <%= recordId ? 'Update the details. Photos are managed on the record page.' : 'Capture it while it is fresh. Amount and title are enough.' %>
+    </p>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert--error" role="alert">
+    <%- icon('alert') %><span><%= error %></span>
+  </div>
+<% } %>
+
+<form method="post" action="<%= recordId ? `/records/${recordId}` : '/records' %>"
+      class="record-form" data-record-form data-initial-kind="<%= values.kind %>" data-max-photos="<%= maxPhotos %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="panel form-panel amount-panel">
+    <div class="segmented segmented--kind" role="radiogroup" aria-label="Record type">
+      <label class="segment">
+        <input type="radio" name="kind" value="expense" <%= values.kind === 'expense' ? 'checked' : '' %>>
+        <span><%- icon('arrow-up-right') %> Expense</span>
+      </label>
+      <label class="segment">
+        <input type="radio" name="kind" value="income" <%= values.kind === 'income' ? 'checked' : '' %>>
+        <span><%- icon('arrow-down-left') %> Income</span>
+      </label>
+      <label class="segment">
+        <input type="radio" name="kind" value="transfer" <%= values.kind === 'transfer' ? 'checked' : '' %>>
+        <span><%- icon('arrow-left-right') %> Transfer</span>
+      </label>
+    </div>
+
+    <label class="amount-field" for="amount">
+      <span class="amount-currency">₱</span>
+      <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off"
+             value="<%= values.amount %>" placeholder="0.00" required data-amount-input>
+    </label>
+
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" name="title" type="text" maxlength="120" value="<%= values.title %>"
+             placeholder="What was it for?" data-title-input>
+    </div>
+
+    <div class="field">
+      <label for="note">Description <span class="label-hint">optional</span></label>
+      <textarea id="note" name="note" rows="3" maxlength="2000"
+                placeholder="A little more detail, if it helps later."><%= values.note %></textarea>
+    </div>
+  </section>
+
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Where it happened</h2>
+        <p>Pick the wallet and the day.</p>
+      </div>
+    </div>
+
+    <div class="form-grid form-grid--two">
+      <div class="field">
+        <label for="account_id" data-account-label>From wallet</label>
+        <select id="account_id" name="account_id" required>
+          <% accounts.forEach((account) => { %>
+            <option value="<%= account.id %>" <%= String(values.account_id) === String(account.id) ? 'selected' : '' %>>
+              <%= account.name %> · <%= accountLabel(account.kind) %><%= account.archived ? ' (archived)' : '' %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="field" data-transfer-field <%= values.kind === 'transfer' ? '' : 'hidden' %>>
+        <label for="transfer_account_id">To wallet</label>
+        <select id="transfer_account_id" name="transfer_account_id" <%= values.kind === 'transfer' ? 'required' : '' %>>
+          <option value="">Choose destination</option>
+          <% accounts.forEach((account) => { %>
+            <option value="<%= account.id %>" <%= String(values.transfer_account_id) === String(account.id) ? 'selected' : '' %>>
+              <%= account.name %> · <%= accountLabel(account.kind) %><%= account.archived ? ' (archived)' : '' %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="occurred_on">Date</label>
+        <input id="occurred_on" name="occurred_on" type="date" value="<%= values.occurred_on %>" required>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel form-panel" data-category-section <%= values.kind === 'transfer' ? 'hidden' : '' %>>
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Category</h2>
+        <p>Optional. Pick the closest fit.</p>
+      </div>
+    </div>
+
+    <div class="category-grid" data-category-grid>
+      <% categories.forEach((category) => { %>
+        <label class="category-option" data-category-kind="<%= category.kind %>"
+               <%= values.kind === category.kind ? '' : 'hidden' %>>
+          <input type="radio" name="category_id" value="<%= category.id %>"
+                 <%= String(values.category_id) === String(category.id) ? 'checked' : '' %>>
+          <span class="category-icon"><%- icon(category.icon) %></span>
+          <span><%= category.name %><%= category.archived ? ' (archived)' : '' %></span>
+        </label>
+      <% }) %>
+      <label class="category-option" data-category-kind="none" <%= values.kind === 'transfer' ? 'hidden' : '' %>>
+        <input type="radio" name="category_id" value="" <%= !values.category_id ? 'checked' : '' %>>
+        <span class="category-icon"><%- icon('tag') %></span>
+        <span>No category</span>
+      </label>
+    </div>
+  </section>
+
+  <% if (!recordId) { %>
+    <section class="panel form-panel">
+      <div class="panel-head panel-head--compact">
+        <div>
+          <h2>Photos <span class="label-hint">optional</span></h2>
+          <p>Up to 5 photos, 5 MB each. They are compressed before upload.</p>
+        </div>
+      </div>
+
+      <label class="photo-drop" data-photo-drop>
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-photo-input>
+        <span class="photo-drop-icon"><%- icon('camera') %></span>
+        <span class="photo-drop-copy">
+          <strong>Add photos</strong>
+          <small>Tap to choose from your phone or computer</small>
+        </span>
+        <span class="photo-drop-count" data-photo-count>0 / <%= maxPhotos %></span>
+      </label>
+      <div class="photo-preview-grid" data-photo-preview hidden></div>
+      <p class="field-error" data-photo-error hidden></p>
+    </section>
+  <% } else if (record && record.photos.length) { %>
+    <section class="panel form-panel">
+      <div class="panel-head panel-head--compact">
+        <div>
+          <h2>Photos</h2>
+          <p>These are managed on the record page.</p>
+        </div>
+        <a class="text-link" href="/records/<%= recordId %>">Open record <%- icon('chevron-right') %></a>
+      </div>
+      <div class="photo-strip">
+        <% record.photos.forEach((photo) => { %>
+          <img src="/photos/<%= photo.id %>" alt="Photo for this record" loading="lazy">
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="<%= recordId ? `/records/${recordId}` : '/records' %>">Cancel</a>
+    <button class="btn btn-primary btn-lg" type="submit" data-submit-button>
+      <%- icon('check') %> <%= recordId ? 'Save changes' : 'Save record' %>
+    </button>
+  </div>
+</form>
+
+<%- include('../partials/app-foot') %>

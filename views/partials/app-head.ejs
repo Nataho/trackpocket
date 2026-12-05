@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= pageTitle ? `${pageTitle} · ${appName}` : appName %></title>
+  <meta name="theme-color" content="<%= theme.tokens.bg %>">
+  <meta name="color-scheme" content="<%= theme.mode %>">
+  <meta name="csrf-token" content="<%= csrf %>">
+  <meta name="description" content="A private, self-hosted money tracker.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <style><%- theme.css %></style>
+</head>
+<body class="<%= bodyClass %>">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Trackpocket home">
+      <%- brandMark() %>
+      <span class="brand-copy"><strong>trackpocket</strong><small>your private ledger</small></span>
+    </a>
+    <nav class="side-nav" aria-label="Main">
+      <a href="/" class="side-link <%= active === 'home' ? 'is-active' : '' %>" <%= active === 'home' ? 'aria-current="page"' : '' %>>
+        <%- icon('home') %><span>Overview</span>
+      </a>
+      <a href="/records" class="side-link <%= active === 'records' ? 'is-active' : '' %>" <%= active === 'records' ? 'aria-current="page"' : '' %>>
+        <%- icon('list') %><span>Records</span>
+      </a>
+      <a href="/loans" class="side-link <%= active === 'loans' ? 'is-active' : '' %>" <%= active === 'loans' ? 'aria-current="page"' : '' %>>
+        <%- icon('coins') %><span>Loans</span>
+      </a>
+      <a href="/settings" class="side-link <%= active === 'settings' ? 'is-active' : '' %>" <%= active === 'settings' ? 'aria-current="page"' : '' %>>
+        <%- icon('sliders') %><span>Settings</span>
+      </a>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <a class="btn btn-primary sidebar-add" href="/records/new">
+      <%- icon('plus') %><span>Add record</span>
+    </a>
+    <div class="sidebar-footer">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>Private · local only</span>
+      <span class="sidebar-version">v<%= appVersion %></span>
+    </div>
+  </aside>
+
+  <div class="app-body">
+    <header class="mobile-bar">
+      <a class="brand brand-mobile" href="/">
+        <%- brandMark() %><strong>trackpocket</strong>
+      </a>
+      <a class="icon-btn" href="/settings" aria-label="Settings">
+        <%- icon('sliders') %>
+      </a>
+    </header>
+    <main class="page" id="main">

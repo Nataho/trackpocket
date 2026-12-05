@@ -1,0 +1,272 @@
+<%- include('../partials/app-head', { pageTitle: loan.person, active: 'loans' }) %>
+
+<div class="page-head page-head--record">
+  <div>
+    <a class="back-link" href="/loans"><%- icon('arrow-left') %> All loans</a>
+    <div class="record-heading">
+      <span class="avatar avatar--lg <%= loan.direction === 'owed_to_me' ? 'avatar--accent' : 'avatar--action' %>">
+        <%= initials(loan.person) %>
+      </span>
+      <div>
+        <p class="eyebrow">
+          <%= loanDirectionLabel(loan.direction) %>
+          <% if (loan.status === 'settled') { %> · settled<% } %>
+        </p>
+        <h1><%= loan.person %></h1>
+        <p class="page-sub">
+          Started <%= formatDate(loan.started_on) %>
+          <% if (loan.due_on) { %> · <%= dueLabel(loan.due_on, loan.status) %><% } %>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="page-actions">
+    <% if (loan.status === 'open') { %>
+      <a class="btn btn-primary" href="#payment">
+        <%- icon('plus') %> Record payment
+      </a>
+    <% } %>
+  </div>
+</div>
+
+<section class="loan-hero">
+  <div class="loan-hero-copy">
+    <span class="detail-label">Remaining</span>
+    <div class="loan-hero-amount">
+      <%= formatCents(loan.remaining_cents) %>
+      <span class="loan-hero-of">of <%= formatCents(loan.principal_cents) %></span>
+    </div>
+    <div class="loan-hero-meta">
+      <span class="tag <%= loan.direction === 'owed_to_me' ? 'tag--accent' : 'tag--action' %>">
+        <%= loanDirectionLabel(loan.direction) %>
+      </span>
+      <% if (loan.status === 'settled') { %>
+        <span class="tag tag--success">Settled</span>
+      <% } else if (loan.due_on) { %>
+        <span class="tag <%= loan.due_on < todayIso() ? 'tag--danger' : '' %>"><%= dueLabel(loan.due_on, loan.status) %></span>
+      <% } else { %>
+        <span class="tag">No due date</span>
+      <% } %>
+    </div>
+  </div>
+  <div class="loan-hero-progress">
+    <div class="loan-progress-labels">
+      <span>Paid</span>
+      <strong><%= formatPercent(percentPaid(loan.paid_cents, loan.principal_cents)) %></strong>
+    </div>
+    <span class="progress-track progress-track--lg">
+      <span class="progress-fill <%= loan.direction === 'owed_to_me' ? '' : 'is-action' %>"
+            style="width: <%= Math.round(percentPaid(loan.paid_cents, loan.principal_cents)) %>%"></span>
+    </span>
+    <div class="loan-progress-foot">
+      <span><%= formatCents(loan.paid_cents) %> paid</span>
+      <span><%= formatCents(loan.remaining_cents) %> left</span>
+    </div>
+  </div>
+</section>
+
+<div class="detail-grid detail-grid--loan">
+  <div class="detail-main">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Payment history</h2>
+          <p><%= loan.payments.length %> payment<%= loan.payments.length === 1 ? '' : 's' %> recorded.</p>
+        </div>
+      </div>
+
+      <% if (loan.payments.length) { %>
+        <div class="payment-list">
+          <% loan.payments.forEach((payment) => { %>
+            <div class="payment-row">
+              <span class="payment-icon"><%- icon('check') %></span>
+              <span class="payment-main">
+                <strong><%= formatCents(payment.amount_cents) %></strong>
+                <span class="payment-meta">
+                  <%= formatDate(payment.paid_on) %>
+                  <% if (payment.account_name) { %> · <%= payment.account_name %><% } %>
+                </span>
+                <% if (payment.note) { %><span class="payment-note"><%= payment.note %></span><% } %>
+              </span>
+              <span class="payment-side">
+                <% if (payment.record_id) { %>
+                  <a class="icon-btn icon-btn--sm" href="/records/<%= payment.record_id %>" aria-label="Open cash record">
+                    <%- icon('receipt') %>
+                  </a>
+                <% } %>
+                <form method="post" action="/loans/<%= loan.id %>/payments/<%= payment.id %>/delete"
+                      data-confirm="Remove this payment? The linked cash record will also be deleted and the loan will reopen if needed.">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="icon-btn icon-btn--sm icon-btn--danger" type="submit" aria-label="Remove payment">
+                    <%- icon('trash') %>
+                  </button>
+                </form>
+              </span>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="empty-media empty-media--compact">
+          <span class="empty-icon"><%- icon('coins') %></span>
+          <p>No payments yet. The first one will show up here.</p>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Cash movement</h2>
+          <p>The original record created with this loan.</p>
+        </div>
+      </div>
+      <% if (loan.disbursement) { %>
+        <a class="cash-link" href="/records/<%= loan.disbursement.id %>">
+          <span class="record-icon <%= loan.direction === 'owed_to_me' ? 'is-expense' : 'is-income' %>">
+            <%- icon(loan.direction === 'owed_to_me' ? 'arrow-up-right' : 'arrow-down-left') %>
+          </span>
+          <span class="cash-link-copy">
+            <strong><%= loan.disbursement.title %></strong>
+            <small><%= loan.disbursement.account_name %> · <%= formatDate(loan.disbursement.occurred_on) %></small>
+          </span>
+          <strong class="<%= loan.direction === 'owed_to_me' ? '' : 'is-in' %>">
+            <%= loan.direction === 'owed_to_me' ? '−' : '+' %><%= formatCents(loan.principal_cents) %>
+          </strong>
+          <span class="row-chevron"><%- icon('chevron-right') %></span>
+        </a>
+      <% } else { %>
+        <p class="muted-text">No cash movement was recorded when this loan was created. Payments will still create records.</p>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <details class="details">
+        <summary class="details-summary">
+          <span>
+            <strong>Edit loan details</strong>
+            <small>Person, due date, note, and principal<% if (loan.payments.length) { %> (principal is locked after a payment)<% } %></small>
+          </span>
+          <%- icon('chevron-down') %>
+        </summary>
+        <form method="post" action="/loans/<%= loan.id %>" class="details-body">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form-grid form-grid--two">
+            <div class="field">
+              <label for="edit-person">Person</label>
+              <input id="edit-person" name="person" type="text" maxlength="120" value="<%= loan.person %>" required>
+            </div>
+            <div class="field">
+              <label for="edit-principal">Principal</label>
+              <input id="edit-principal" name="principal" type="text" inputmode="decimal"
+                     value="<%= centsToInput(loan.principal_cents) %>" required
+                     <%= loan.payments.length ? 'readonly' : '' %>>
+            </div>
+            <div class="field">
+              <label for="edit-due">Due date</label>
+              <input id="edit-due" name="due_on" type="date" value="<%= loan.due_on || '' %>">
+            </div>
+          </div>
+          <div class="field">
+            <label for="edit-note">Note</label>
+            <textarea id="edit-note" name="note" rows="3" maxlength="2000"><%= loan.note %></textarea>
+          </div>
+          <button class="btn btn-secondary" type="submit"><%- icon('check') %> Save details</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <% if (loan.status === 'open') { %>
+      <section class="panel" id="payment">
+        <div class="panel-head">
+          <div>
+            <h2>Record a payment</h2>
+            <p>It will create a cash record automatically.</p>
+          </div>
+        </div>
+        <form method="post" action="/loans/<%= loan.id %>/payments" class="stack-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label class="field">
+            <span>Amount</span>
+            <span class="money-input">
+              <span class="money-prefix">₱</span>
+              <input name="amount" type="text" inputmode="decimal" value="<%= paymentDefaults.amount %>"
+                     placeholder="0.00" required data-amount-input>
+            </span>
+            <small class="field-hint">Up to <%= formatCents(loan.remaining_cents) %> remaining.</small>
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input name="paid_on" type="date" value="<%= paymentDefaults.paid_on %>" required>
+          </label>
+          <label class="field">
+            <span>Wallet</span>
+            <select name="account_id" required>
+              <% accounts.forEach((account) => { %>
+                <option value="<%= account.id %>" <%= String(paymentDefaults.account_id) === String(account.id) ? 'selected' : '' %>>
+                  <%= account.name %>
+                </option>
+              <% }) %>
+            </select>
+          </label>
+          <label class="field">
+            <span>Note <span class="label-hint">optional</span></span>
+            <input name="note" type="text" maxlength="500" placeholder="Cash, transfer, reference…">
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">
+            <%- icon('check') %> Record payment
+          </button>
+        </form>
+      </section>
+    <% } else { %>
+      <section class="panel settled-card">
+        <span class="stat-icon is-accent"><%- icon('check') %></span>
+        <h2>Fully settled</h2>
+        <p>Every peso of this loan has been recorded. The cash records are in your ledger.</p>
+        <a class="btn btn-secondary btn-block" href="/loans/new">Add another loan</a>
+      </section>
+    <% } %>
+
+    <section class="panel details-panel">
+      <h2>Details</h2>
+      <dl class="mini-list">
+        <div><dt>Direction</dt><dd><%= loanDirectionLabel(loan.direction) %></dd></div>
+        <div><dt>Started</dt><dd><%= formatDate(loan.started_on) %></dd></div>
+        <div><dt>Due</dt><dd><%= loan.due_on ? formatDate(loan.due_on) : '—' %></dd></div>
+        <div><dt>Paid</dt><dd><%= formatCents(loan.paid_cents) %></dd></div>
+        <div><dt>Remaining</dt><dd><%= formatCents(loan.remaining_cents) %></dd></div>
+      </dl>
+      <% if (loan.note) { %>
+        <div class="detail-note">
+          <span class="detail-label">Note</span>
+          <p><%= loan.note %></p>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="panel danger-zone">
+      <div>
+        <h3>Delete loan</h3>
+        <p>
+          <% if (loan.payments.length) { %>
+            Remove its payments first. Deleting a payment also removes its cash record.
+          <% } else { %>
+            The linked cash record will be deleted too.
+          <% } %>
+        </p>
+      </div>
+      <% if (!loan.payments.length) { %>
+        <form method="post" action="/loans/<%= loan.id %>/delete"
+              data-confirm="Delete this loan? Its linked cash record will also be deleted.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash') %> Delete loan</button>
+        </form>
+      <% } else { %>
+        <button class="btn btn-danger btn-sm" type="button" disabled>Delete loan</button>
+      <% } %>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/app-foot') %>

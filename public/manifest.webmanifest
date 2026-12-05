@@ -1,0 +1,24 @@
+{
+  "name": "Trackpocket",
+  "short_name": "Trackpocket",
+  "description": "A private, self-hosted money tracker.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b1e1d",
+  "theme_color": "#1b1e1d",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+<%- include('../partials/app-head', { pageTitle: 'Settings', active: 'settings' }) %>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Your server</p>
+    <h1>Settings</h1>
+    <p class="page-sub">Appearance, wallets, categories, and the data you trust Trackpocket with.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <a class="settings-card settings-card--theme" href="/settings/appearance">
+    <span class="settings-icon"><%- icon('palette') %></span>
+    <span class="settings-copy">
+      <strong>Appearance</strong>
+      <small>Three colours, six presets, live preview.</small>
+    </span>
+    <span class="theme-dots" aria-hidden="true">
+      <span style="background:<%= theme.main %>"></span>
+      <span style="background:<%= theme.accent %>"></span>
+      <span style="background:<%= theme.action %>"></span>
+    </span>
+    <%- icon('chevron-right', 'settings-chevron') %>
+  </a>
+
+  <a class="settings-card" href="/settings/wallets">
+    <span class="settings-icon"><%- icon('wallet') %></span>
+    <span class="settings-copy">
+      <strong>Wallets</strong>
+      <small><%= storage.accounts %> active wallet<%= storage.accounts === 1 ? '' : 's' %> · bank, cash, e-wallet.</small>
+    </span>
+    <%- icon('chevron-right', 'settings-chevron') %>
+  </a>
+
+  <a class="settings-card" href="/settings/categories">
+    <span class="settings-icon"><%- icon('tag') %></span>
+    <span class="settings-copy">
+      <strong>Categories</strong>
+      <small>Make spending and income easier to read.</small>
+    </span>
+    <%- icon('chevron-right', 'settings-chevron') %>
+  </a>
+
+  <a class="settings-card" href="/settings/security">
+    <span class="settings-icon"><%- icon('lock') %></span>
+    <span class="settings-copy">
+      <strong>Security</strong>
+      <small>Change the password and review how access works.</small>
+    </span>
+    <%- icon('chevron-right', 'settings-chevron') %>
+  </a>
+
+  <a class="settings-card settings-card--wide" href="/settings/data">
+    <span class="settings-icon"><%- icon('database') %></span>
+    <span class="settings-copy">
+      <strong>Data &amp; backup</strong>
+      <small><%= storage.records %> records · <%= storage.photoLabel %> · <%= storage.totalLabel %> on disk.</small>
+    </span>
+    <span class="settings-data-labels">
+      <span><%= storage.dbLabel %> database</span>
+      <span><%= storage.uploadLabel %> photos</span>
+    </span>
+    <%- icon('chevron-right', 'settings-chevron') %>
+  </a>
+</div>
+
+<section class="panel about-panel">
+  <div class="about-mark"><%- brandMark() %></div>
+  <div class="about-copy">
+    <h2>Trackpocket <span>v<%= appVersion %></span></h2>
+    <p>
+      A private money tracker built to live on your own phone. No accounts, no analytics,
+      no cloud. Your ledger is one HTTP hop away on your LAN or tailnet.
+    </p>
+    <div class="about-tags">
+      <span class="tag tag--accent"><%- icon('shield') %> Local only</span>
+      <span class="tag"><%- icon('database') %> SQLite</span>
+      <span class="tag"><%- icon('smartphone') %> Homedroid friendly</span>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Session</h2>
+      <p>Signed in as the only user on this instance.</p>
+    </div>
+    <form method="post" action="/logout">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout') %> Sign out</button>
+    </form>
+  </div>
+  <div class="session-row">
+    <span class="stat-icon is-accent"><%- icon('user') %></span>
+    <div>
+      <strong>Owner</strong>
+      <p class="muted-text">Trackpocket was set up on <%= formatDate((user.created_at || '').slice(0, 10)) %>. Password resets are done from the server.</p>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/app-foot') %>

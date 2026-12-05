@@ -1,0 +1,599 @@
+import { buildTheme, tokensToStyleObject } from '/shared/theme.js';
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+function csrfToken() {
+  return $('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
+
+/* ---------- Toasts ---------- */
+
+function dismissToast(toast) {
+  if (!toast || toast.dataset.leaving === '1') return;
+  toast.dataset.leaving = '1';
+  toast.style.opacity = '0';
+  toast.style.transform = 'translateY(8px)';
+  window.setTimeout(() => toast.remove(), 220);
+}
+
+function wireToast(toast) {
+  if (!toast) return;
+  const close = $('[data-toast-close]', toast);
+  close?.addEventListener('click', () => dismissToast(toast));
+  window.setTimeout(() => dismissToast(toast), 5200);
+}
+
+function showToast(message, type = 'success') {
+  const region = $('.toast-region');
+  if (!region) return;
+  const toast = document.createElement('div');
+  toast.className = `toast toast--${type}`;
+  const copy = document.createElement('span');
+  copy.className = 'toast-message';
+  copy.textContent = message;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'toast-close';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.textContent = '×';
+  close.addEventListener('click', () => dismissToast(toast));
+  toast.append(copy, close);
+  region.append(toast);
+  wireToast(toast);
+}
+
+$$('[data-toast]').forEach(wireToast);
+
+try {
+  const pending = sessionStorage.getItem('tp_flash');
+  if (pending) {
+    sessionStorage.removeItem('tp_flash');
+    const parsed = JSON.parse(pending);
+    if (parsed?.message) window.setTimeout(() => showToast(parsed.message, parsed.type || 'success'), 250);
+  }
+} catch {
+  // Session storage can be unavailable in private modes.
+}
+
+/* ---------- Confirmation dialog ---------- */
+
+const confirmDialog = $('#confirm-dialog');
+const confirmMessage = $('#confirm-message');
+let pendingConfirm = null;
+
+function askConfirm(message, action) {
+  if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
+    if (window.confirm(message)) action();
+    return;
+  }
+  if (confirmMessage) confirmMessage.textContent = message;
+  pendingConfirm = action;
+  confirmDialog.showModal();
+}
+
+confirmDialog?.addEventListener('close', () => {
+  if (confirmDialog.returnValue === 'confirm' && pendingConfirm) {
+    const action = pendingConfirm;
+    pendingConfirm = null;
+    action();
+  } else {
+    pendingConfirm = null;
+  }
+});
+
+confirmDialog?.addEventListener('click', (event) => {
+  if (event.target === confirmDialog) confirmDialog.close('cancel');
+});
+
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  if (form.dataset.confirmed === '1') {
+    delete form.dataset.confirmed;
+    return;
+  }
+  const message = form.dataset.confirm || event.submitter?.dataset.confirm;
+  if (!message) return;
+  event.preventDefault();
+  const submitter = event.submitter;
+  askConfirm(message, () => {
+    form.dataset.confirmed = '1';
+    if (submitter) form.requestSubmit(submitter);
+    else form.requestSubmit();
+  });
+});
+
+/* ---------- Password reveal ---------- */
+
+$$('[data-toggle-password]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    if (!input) return;
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    button.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    button.classList.toggle('is-showing', !showing);
+  });
+});
+
+/* ---------- Photo helpers ---------- */
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_DIMENSION = 1800;
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('That file could not be read as an image.'));
+    };
+    image.src = url;
+  });
+}
+
+async function compressImage(file) {
+  if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+    throw new Error('Use a JPEG, PNG, or WebP photo.');
+  }
+  const image = await loadImage(file);
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  if (!width || !height) throw new Error('That photo could not be read.');
+
+  const scale = Math.min(1, MAX_DIMENSION / Math.max(width, height));
+  let canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  let quality = 0.84;
+  let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  while (blob && blob.size > MAX_UPLOAD_BYTES && quality > 0.38) {
+    quality -= 0.08;
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  }
+
+  if (!blob || blob.size > MAX_UPLOAD_BYTES) {
+    const smaller = document.createElement('canvas');
+    const tinyScale = 0.65;
+    smaller.width = Math.max(1, Math.round(canvas.width * tinyScale));
+    smaller.height = Math.max(1, Math.round(canvas.height * tinyScale));
+    const smallContext = smaller.getContext('2d');
+    smallContext.fillStyle = '#ffffff';
+    smallContext.fillRect(0, 0, smaller.width, smaller.height);
+    smallContext.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+    blob = await new Promise((resolve) => smaller.toBlob(resolve, 'image/jpeg', 0.7));
+  }
+
+  if (!blob || blob.size > MAX_UPLOAD_BYTES) {
+    throw new Error('That photo is still over 5 MB after compression.');
+  }
+
+  return new File([blob], `${file.name.replace(/\.[^.]+$/, '') || 'photo'}.jpg`, {
+    type: 'image/jpeg',
+    lastModified: Date.now()
+  });
+}
+
+function setSubmitting(form, busy, label = '') {
+  const button = $('[data-submit-button]', form) || $('button[type="submit"]', form);
+  if (!button) return;
+  if (busy) {
+    button.dataset.originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = label || 'Saving…';
+  } else {
+    button.disabled = false;
+    if (button.dataset.originalLabel) {
+      button.innerHTML = button.dataset.originalLabel;
+      delete button.dataset.originalLabel;
+    }
+  }
+}
+
+function formError(form, message) {
+  let box = $('[data-form-error]', form);
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'alert alert--error';
+    box.dataset.formError = '1';
+    box.setAttribute('role', 'alert');
+    box.textContent = message;
+    form.prepend(box);
+  } else {
+    box.textContent = message;
+  }
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function uploadPhotos(recordId, photos) {
+  let failures = 0;
+  for (const photo of photos) {
+    try {
+      const response = await fetch(`/records/${recordId}/photos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': photo.type || 'application/octet-stream',
+          'X-CSRF-Token': csrfToken(),
+          Accept: 'application/json'
+        },
+        body: photo
+      });
+      if (!response.ok) {
+        failures += 1;
+        const payload = await response.json().catch(() => null);
+        console.warn(payload?.error || 'Photo upload failed.');
+      }
+    } catch {
+      failures += 1;
+    }
+  }
+  return failures;
+}
+
+/* ---------- Record form ---------- */
+
+const recordForm = $('[data-record-form]');
+
+if (recordForm) {
+  const kindInputs = $$('input[name="kind"]', recordForm);
+  const accountLabel = $('[data-account-label]', recordForm);
+  const transferField = $('[data-transfer-field]', recordForm);
+  const categorySection = $('[data-category-section]', recordForm);
+  const titleInput = $('[data-title-input]', recordForm);
+  const photoInput = $('[data-photo-input]', recordForm);
+  const photoDrop = $('[data-photo-drop]', recordForm);
+  const previewGrid = $('[data-photo-preview]', recordForm);
+  const photoCount = $('[data-photo-count]', recordForm);
+  const photoError = $('[data-photo-error]', recordForm);
+  const maxPhotos = Number(recordForm.dataset.maxPhotos || 5);
+
+  let selectedPhotos = [];
+
+  function currentKind() {
+    return kindInputs.find((input) => input.checked)?.value || 'expense';
+  }
+
+  function updateKind() {
+    const kind = currentKind();
+    const isTransfer = kind === 'transfer';
+    if (accountLabel) accountLabel.textContent = kind === 'income' ? 'To wallet' : 'From wallet';
+    if (transferField) {
+      transferField.hidden = !isTransfer;
+      const select = $('select', transferField);
+      if (select) select.required = isTransfer;
+    }
+    if (categorySection) categorySection.hidden = isTransfer;
+    if (titleInput) {
+      titleInput.required = !isTransfer;
+      titleInput.placeholder = isTransfer
+        ? 'Transfer between wallets'
+        : kind === 'income'
+          ? 'Where did it come from?'
+          : 'What was it for?';
+    }
+    $$('[data-category-kind]', recordForm).forEach((option) => {
+      const optionKind = option.dataset.categoryKind;
+      option.hidden = isTransfer || (optionKind !== 'none' && optionKind !== kind);
+    });
+    const checkedCategory = $('input[name="category_id"]:checked', recordForm);
+    if (isTransfer) {
+      $$('input[name="category_id"]', recordForm).forEach((input) => {
+        input.checked = false;
+      });
+    } else if (checkedCategory && checkedCategory.closest('[hidden]')) {
+      const none = $('input[name="category_id"][value=""]', recordForm);
+      if (none) none.checked = true;
+    }
+  }
+
+  kindInputs.forEach((input) => input.addEventListener('change', updateKind));
+  updateKind();
+
+  function renderPhotoPreviews() {
+    if (!previewGrid) return;
+    previewGrid.innerHTML = '';
+    previewGrid.hidden = selectedPhotos.length === 0;
+    selectedPhotos.forEach((item, index) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'photo-preview-item';
+      const image = document.createElement('img');
+      image.src = item.preview;
+      image.alt = `Selected photo ${index + 1}`;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'photo-preview-remove';
+      remove.setAttribute('aria-label', 'Remove selected photo');
+      remove.innerHTML = '<span aria-hidden="true">×</span>';
+      remove.addEventListener('click', () => {
+        URL.revokeObjectURL(item.preview);
+        selectedPhotos.splice(index, 1);
+        renderPhotoPreviews();
+      });
+      wrapper.append(image, remove);
+      previewGrid.append(wrapper);
+    });
+    if (photoCount) photoCount.textContent = `${selectedPhotos.length} / ${maxPhotos}`;
+    if (photoError) photoError.hidden = true;
+  }
+
+  photoDrop?.addEventListener('click', (event) => {
+    if (event.target.closest('input')) return;
+    photoInput?.click();
+  });
+
+  photoInput?.addEventListener('change', () => {
+    const incoming = [...(photoInput.files || [])];
+    if (photoError) photoError.hidden = true;
+    for (const file of incoming) {
+      if (selectedPhotos.length >= maxPhotos) {
+        if (photoError) {
+          photoError.textContent = `You can add up to ${maxPhotos} photos.`;
+          photoError.hidden = false;
+        }
+        break;
+      }
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        if (photoError) {
+          photoError.textContent = 'Use JPEG, PNG, or WebP photos.';
+          photoError.hidden = false;
+        }
+        continue;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        if (photoError) {
+          photoError.textContent = 'Each photo must be under 5 MB.';
+          photoError.hidden = false;
+        }
+        continue;
+      }
+      selectedPhotos.push({ file, preview: URL.createObjectURL(file) });
+    }
+    photoInput.value = '';
+    renderPhotoPreviews();
+  });
+
+  recordForm.addEventListener('submit', async (event) => {
+    if (!selectedPhotos.length) return;
+    event.preventDefault();
+    if (photoError) photoError.hidden = true;
+    setSubmitting(recordForm, true, 'Saving record…');
+
+    try {
+      const compressed = [];
+      for (const item of selectedPhotos) {
+        compressed.push(await compressImage(item.file));
+      }
+
+      const body = new URLSearchParams(new FormData(recordForm));
+      const response = await fetch(recordForm.action, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRF-Token': csrfToken()
+        },
+        body
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        throw new Error(payload?.error || 'The record could not be saved.');
+      }
+
+      setSubmitting(recordForm, true, 'Uploading photos…');
+      const failures = await uploadPhotos(payload.id, compressed);
+      if (failures) {
+        try {
+          sessionStorage.setItem(
+            'tp_flash',
+            JSON.stringify({
+              type: 'error',
+              message: 'The record was saved, but some photos could not be uploaded. Add them from the record page.'
+            })
+          );
+        } catch {
+          // Ignore storage errors.
+        }
+      }
+      window.location.href = payload.redirect;
+    } catch (error) {
+      setSubmitting(recordForm, false);
+      formError(recordForm, error.message || 'Something went wrong while saving.');
+    }
+  });
+}
+
+/* ---------- Add photos from record page ---------- */
+
+const photoForm = $('[data-photo-form]');
+
+if (photoForm) {
+  const input = $('[data-photo-input]', photoForm);
+  const choose = $('[data-photo-choose]', photoForm);
+  const errorBox = $('[data-photo-error]', photoForm);
+  const remaining = Number(photoForm.dataset.remaining || 5);
+
+  choose?.addEventListener('click', () => input?.click());
+
+  input?.addEventListener('change', async () => {
+    const files = [...(input.files || [])].slice(0, Math.max(1, remaining));
+    input.value = '';
+    if (!files.length) return;
+    if (errorBox) errorBox.hidden = true;
+    choose.disabled = true;
+    choose.textContent = 'Uploading…';
+
+    try {
+      const compressed = [];
+      for (const file of files) {
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+          throw new Error('Use JPEG, PNG, or WebP photos.');
+        }
+        compressed.push(await compressImage(file));
+      }
+      const failures = await uploadPhotos(photoForm.dataset.recordId, compressed);
+      if (failures) throw new Error('Some photos could not be uploaded.');
+      window.location.reload();
+    } catch (error) {
+      choose.disabled = false;
+      choose.innerHTML = 'Add photos';
+      if (errorBox) {
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
+      }
+    }
+  });
+}
+
+/* ---------- Loan form ---------- */
+
+const loanForm = $('[data-loan-form]');
+
+if (loanForm) {
+  const moved = $('[data-loan-moved]', loanForm);
+  const accountBlock = $('[data-loan-account]', loanForm);
+  const accountSelect = accountBlock ? $('select', accountBlock) : null;
+
+  function updateMoved() {
+    if (!accountBlock) return;
+    accountBlock.hidden = !moved?.checked;
+    if (accountSelect) accountSelect.required = Boolean(moved?.checked);
+  }
+
+  moved?.addEventListener('change', updateMoved);
+  updateMoved();
+}
+
+/* ---------- Theme editor ---------- */
+
+const themeForm = $('[data-theme-form]');
+
+if (themeForm) {
+  const preview = $('[data-theme-preview]');
+  const presetInputs = $$('input[name="preset"]', themeForm);
+  const mainInput = $('[data-color-main]', themeForm);
+  const accentInput = $('[data-color-accent]', themeForm);
+  const actionInput = $('[data-color-action]', themeForm);
+  const customBars = $('.preset-bars--custom', themeForm);
+
+  function selectedPreset() {
+    return presetInputs.find((input) => input.checked) || presetInputs[0];
+  }
+
+  function updateLabels() {
+    const labels = {
+      main: $('[data-color-main-label]', themeForm),
+      accent: $('[data-color-accent-label]', themeForm),
+      action: $('[data-color-action-label]', themeForm)
+    };
+    if (labels.main && mainInput) labels.main.textContent = mainInput.value;
+    if (labels.accent && accentInput) labels.accent.textContent = accentInput.value;
+    if (labels.action && actionInput) labels.action.textContent = actionInput.value;
+  }
+
+  function applyPreview() {
+    const preset = selectedPreset()?.value || 'custom';
+    const colors = {
+      preset,
+      main: mainInput?.value,
+      accent: accentInput?.value,
+      action: actionInput?.value
+    };
+    let theme;
+    try {
+      theme = buildTheme(colors);
+    } catch {
+      return;
+    }
+    if (preview) {
+      const vars = tokensToStyleObject(theme.tokens);
+      for (const [key, value] of Object.entries(vars)) preview.style.setProperty(key, value);
+    }
+    if (customBars && mainInput && accentInput && actionInput) {
+      const spans = $$('span', customBars);
+      if (spans[0]) spans[0].style.background = mainInput.value;
+      if (spans[1]) spans[1].style.background = accentInput.value;
+      if (spans[2]) spans[2].style.background = actionInput.value;
+    }
+    updateLabels();
+  }
+
+  function updateEnabled() {
+    const preset = selectedPreset()?.value || 'custom';
+    const isCustom = preset === 'custom';
+    [mainInput, accentInput, actionInput].forEach((input) => {
+      if (input) input.disabled = !isCustom;
+    });
+    const panel = $('[data-custom-colors]', themeForm);
+    panel?.classList.toggle('is-inactive', !isCustom);
+  }
+
+  function usePresetColors(input) {
+    if (!input || input.value === 'custom') return;
+    if (mainInput) mainInput.value = input.dataset.main || mainInput.value;
+    if (accentInput) accentInput.value = input.dataset.accent || accentInput.value;
+    if (actionInput) actionInput.value = input.dataset.action || actionInput.value;
+  }
+
+  presetInputs.forEach((input) => {
+    input.addEventListener('change', () => {
+      usePresetColors(input);
+      updateEnabled();
+      applyPreview();
+    });
+  });
+
+  [mainInput, accentInput, actionInput].forEach((input) => {
+    input?.addEventListener('input', () => {
+      const custom = presetInputs.find((item) => item.value === 'custom');
+      if (custom && !custom.checked) {
+        custom.checked = true;
+        updateEnabled();
+      }
+      applyPreview();
+    });
+  });
+
+  usePresetColors(selectedPreset());
+  updateEnabled();
+  applyPreview();
+}
+
+/* ---------- Photo lightbox ---------- */
+
+const lightbox = $('#lightbox');
+const lightboxImage = $('#lightbox-image');
+
+$$('[data-lightbox]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    if (!lightbox || typeof lightbox.showModal !== 'function') return;
+    event.preventDefault();
+    const source = link.dataset.lightbox || link.getAttribute('href');
+    if (lightboxImage) {
+      lightboxImage.src = source;
+      lightboxImage.alt = 'Record photo';
+    }
+    lightbox.showModal();
+  });
+});
+
+function closeLightbox() {
+  if (!lightbox) return;
+  if (typeof lightbox.close === 'function') lightbox.close();
+  if (lightboxImage) lightboxImage.src = '';
+}
+
+$('[data-lightbox-close]')?.addEventListener('click', closeLightbox);
+lightbox?.addEventListener('click', (event) => {
+  if (event.target === lightbox) closeLightbox();
+});

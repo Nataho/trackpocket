@@ -1,0 +1,393 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { createTestServer, setupTestUser } from './helpers.js';
+import { todayIso } from '../server/dates.js';
+import { getAccountWithBalance } from '../server/services/accounts.js';
+import { getLoan, getLoanSummary } from '../server/services/loans.js';
+
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=',
+  'base64'
+);
+
+test('Trackpocket core flow', async (t) => {
+  const server = await createTestServer();
+  t.after(() => server.close());
+
+  const { client, csrf } = await setupTestUser(server);
+  const page = await client.get('/');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Your ledger is ready/);
+
+  const accounts = server.db
+    .prepare('SELECT * FROM accounts ORDER BY id')
+    .all();
+  const bank = accounts.find((account) => account.kind === 'bank');
+  const cash = accounts.find((account) => account.kind === 'cash');
+  const salary = server.db
+    .prepare("SELECT id FROM categories WHERE kind = 'income' AND name = 'Salary'")
+    .get();
+  const food = server.db
+    .prepare("SELECT id FROM categories WHERE kind = 'expense' AND name = 'Food'")
+    .get();
+
+  const postRecord = async (fields) => {
+    const response = await client.request('/records', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-CSRF-Token': csrf },
+      form: {
+        _csrf: csrf,
+        occurred_on: todayIso(),
+        note: '',
+        category_id: '',
+        transfer_account_id: '',
+        ...fields
+      }
+    });
+    const payload = await response.json();
+    return { response, payload };
+  };
+
+  const income = await postRecord({
+    kind: 'income',
+    amount: '1,000.00',
+    account_id: String(bank.id),
+    category_id: String(salary.id),
+    title: 'Salary'
+  });
+  assert.equal(income.response.status, 201);
+  assert.ok(income.payload.id);
+  assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 100000);
+
+  const expense = await postRecord({
+    kind: 'expense',
+    amount: '123.45',
+    account_id: String(bank.id),
+    category_id: String(food.id),
+    title: 'Lunch'
+  });
+  assert.equal(expense.response.status, 201);
+  assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 87655);
+
+  const transfer = await postRecord({
+    kind: 'transfer',
+    amount: '100.00',
+    account_id: String(bank.id),
+    transfer_account_id: String(cash.id),
+    title: 'Cash withdrawal'
+  });
+  assert.equal(transfer.response.status, 201);
+  assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 77655);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, 10000);
+
+  const detail = await client.get(`/records/${expense.payload.id}`);
+  assert.equal(detail.status, 200);
+  const detailHtml = await detail.text();
+  assert.match(detailHtml, /Lunch/);
+  assert.match(detailHtml, /₱123/);
+  assert.match(detailHtml, /\.45/);
+
+  const editPage = await client.get(`/records/${expense.payload.id}/edit`);
+  assert.equal(editPage.status, 200);
+  assert.match(await editPage.text(), /Edit record/);
+
+  const searchPage = await client.get('/records?month=all&q=Lunch');
+  assert.equal(searchPage.status, 200);
+  assert.match(await searchPage.text(), /Lunch/);
+
+  const wildcardSearch = await client.get('/records?month=all&q=%25');
+  assert.equal(wildcardSearch.status, 200);
+
+  const missingPage = await client.get('/nope');
+  assert.equal(missingPage.status, 404);
+  assert.match(await missingPage.text(), /not found/i);
+
+  for (let i = 0; i < 5; i += 1) {
+    const upload = await client.request(`/records/${expense.payload.id}/photos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'image/png',
+        'X-CSRF-Token': csrf
+      },
+      body: TINY_PNG
+    });
+    assert.equal(upload.status, 201, `photo ${i + 1} upload`);
+  }
+  const sixth = await client.request(`/records/${expense.payload.id}/photos`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'image/png',
+      'X-CSRF-Token': csrf
+    },
+    body: TINY_PNG
+  });
+  assert.equal(sixth.status, 400);
+
+  const photo = server.db
+    .prepare('SELECT * FROM record_photos WHERE record_id = ? LIMIT 1')
+    .get(expense.payload.id);
+  const photoResponse = await client.get(`/photos/${photo.id}`);
+  assert.equal(photoResponse.status, 200);
+  assert.equal(photoResponse.headers.get('content-type'), 'image/png');
+  assert.ok((await photoResponse.arrayBuffer()).byteLength > 10);
+
+  const tempRecord = await postRecord({
+    kind: 'expense',
+    amount: '1.00',
+    account_id: String(cash.id),
+    title: 'Temporary photo record'
+  });
+  const tempUpload = await client.request(`/records/${tempRecord.payload.id}/photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png', 'X-CSRF-Token': csrf },
+    body: TINY_PNG
+  });
+  assert.equal(tempUpload.status, 201);
+  const tempPhoto = server.db
+    .prepare('SELECT * FROM record_photos WHERE record_id = ?')
+    .get(tempRecord.payload.id);
+  const tempPhotoPath = `${server.config.uploadsDir}/${tempPhoto.file}`;
+  assert.equal(existsSync(tempPhotoPath), true);
+  const deleteRecordResponse = await client.request(`/records/${tempRecord.payload.id}/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(deleteRecordResponse.status, 302);
+  assert.equal(existsSync(tempPhotoPath), false);
+  assert.equal(
+    server.db.prepare('SELECT COUNT(*) AS n FROM record_photos WHERE record_id = ?').get(tempRecord.payload.id).n,
+    0
+  );
+
+  const loanCreate = await client.request('/loans', {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      direction: 'owed_to_me',
+      person: 'Mika',
+      principal: '500.00',
+      started_on: todayIso(),
+      due_on: '',
+      note: 'Tickets',
+      moved: '1',
+      account_id: String(bank.id)
+    }
+  });
+  assert.equal(loanCreate.status, 302);
+  const loanLocation = loanCreate.headers.get('location');
+  assert.match(loanLocation, /^\/loans\/\d+$/);
+  const loanId = Number(loanLocation.split('/').pop());
+  assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 27655);
+
+  const disbursement = server.db
+    .prepare("SELECT id FROM records WHERE loan_id = ? AND loan_role = 'disbursement'")
+    .get(loanId);
+  const loanPhoto = await client.request(`/records/${disbursement.id}/photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/png', 'X-CSRF-Token': csrf },
+    body: TINY_PNG
+  });
+  assert.equal(loanPhoto.status, 201);
+
+  let summary = getLoanSummary(server.db);
+  assert.equal(summary.receivableCents, 50000);
+  assert.equal(summary.payableCents, 0);
+
+  const pay = await client.request(`/loans/${loanId}/payments`, {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      amount: '200.00',
+      paid_on: todayIso(),
+      account_id: String(bank.id),
+      note: 'First payment'
+    }
+  });
+  assert.equal(pay.status, 302);
+  assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 47655);
+  summary = getLoanSummary(server.db);
+  assert.equal(summary.receivableCents, 30000);
+
+  const overpay = await client.request(`/loans/${loanId}/payments`, {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      amount: '999.00',
+      paid_on: todayIso(),
+      account_id: String(bank.id),
+      note: ''
+    }
+  });
+  assert.equal(overpay.status, 302);
+  assert.equal(getLoan(server.db, loanId).remaining_cents, 30000);
+
+  const settle = await client.request(`/loans/${loanId}/payments`, {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      amount: '300.00',
+      paid_on: todayIso(),
+      account_id: String(bank.id),
+      note: 'Final payment'
+    }
+  });
+  assert.equal(settle.status, 302);
+  assert.equal(getLoan(server.db, loanId).status, 'settled');
+  assert.equal(getLoanSummary(server.db).receivableCents, 0);
+
+  const borrowed = await client.request('/loans', {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      direction: 'i_owe',
+      person: 'Jomar',
+      principal: '100.00',
+      started_on: todayIso(),
+      due_on: '',
+      note: '',
+      account_id: String(bank.id)
+    }
+  });
+  assert.equal(borrowed.status, 302);
+  const borrowedId = Number(borrowed.headers.get('location').split('/').pop());
+  const borrowedLoan = getLoan(server.db, borrowedId);
+  assert.equal(borrowedLoan.disbursement, null, 'unchecked cash movement creates no record');
+
+  const deleteBorrowed = await client.request(`/loans/${borrowedId}/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(deleteBorrowed.status, 302);
+  assert.equal(getLoan(server.db, borrowedId), null);
+
+  const noCsrf = await client.request('/records', {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    form: {
+      kind: 'expense',
+      amount: '10.00',
+      account_id: String(bank.id),
+      title: 'No token',
+      occurred_on: todayIso()
+    }
+  });
+  assert.equal(noCsrf.status, 403);
+
+  const themeSave = await client.request('/settings/appearance', {
+    method: 'POST',
+    form: { _csrf: csrf, preset: 'cobalt' }
+  });
+  assert.equal(themeSave.status, 302);
+  const storedTheme = JSON.parse(
+    server.db.prepare("SELECT value FROM settings WHERE key = 'theme'").get().value
+  );
+  assert.equal(storedTheme.preset, 'cobalt');
+
+  const walletCreate = await client.request('/settings/wallets', {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      name: 'GCash',
+      kind: 'ewallet',
+      opening_balance: '50.00'
+    }
+  });
+  assert.equal(walletCreate.status, 302);
+  assert.ok(server.db.prepare("SELECT id FROM accounts WHERE name = 'GCash'").get());
+
+  const categoryCreate = await client.request('/settings/categories', {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      name: 'Coffee',
+      kind: 'expense',
+      icon: 'utensils'
+    }
+  });
+  assert.equal(categoryCreate.status, 302);
+  assert.ok(server.db.prepare("SELECT id FROM categories WHERE name = 'Coffee'").get());
+
+  for (const route of [
+    '/',
+    '/records',
+    '/records?month=all&kind=expense',
+    '/records/new',
+    '/loans',
+    '/loans/new',
+    `/loans/${loanId}`,
+    '/settings',
+    '/settings/appearance',
+    '/settings/wallets',
+    '/settings/categories',
+    '/settings/security',
+    '/settings/data'
+  ]) {
+    const routeResponse = await client.get(route);
+    assert.equal(routeResponse.status, 200, route);
+    assert.doesNotMatch(await routeResponse.text(), /View render failed|Could not find the include/);
+  }
+
+  const backup = await client.get('/settings/backup');
+  assert.equal(backup.status, 200);
+  assert.match(backup.headers.get('content-type'), /application\/zip/);
+  const bytes = Buffer.from(await backup.arrayBuffer());
+  assert.equal(bytes.subarray(0, 2).toString(), 'PK');
+  assert.ok(bytes.length > 1000);
+  const zipListing = bytes.toString('latin1');
+  assert.match(zipListing, /manifest\.json/);
+  assert.match(zipListing, /trackpocket\.db/);
+  assert.match(zipListing, /uploads\//);
+
+  const logout = await client.request('/logout', {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(logout.status, 302);
+  const afterLogout = await client.get('/');
+  assert.equal(afterLogout.status, 302);
+  assert.match(afterLogout.headers.get('location'), /^\/login/);
+
+  const wrongLogin = await client.request('/login', {
+    method: 'POST',
+    form: { password: 'wrong-password', next: '/' }
+  });
+  assert.equal(wrongLogin.status, 401);
+
+  const rightLogin = await client.request('/login', {
+    method: 'POST',
+    form: { password: 'testpassword123', next: '/' }
+  });
+  assert.equal(rightLogin.status, 302);
+  assert.equal(rightLogin.headers.get('location'), '/');
+
+  const newCsrf = server.db.prepare('SELECT csrf_token FROM sessions LIMIT 1').get().csrf_token;
+  const changePassword = await client.request('/settings/security/password', {
+    method: 'POST',
+    form: {
+      _csrf: newCsrf,
+      current_password: 'testpassword123',
+      new_password: 'changedpassword123',
+      confirm_password: 'changedpassword123'
+    }
+  });
+  assert.equal(changePassword.status, 302);
+
+  const logoutAgain = await client.request('/logout', {
+    method: 'POST',
+    form: { _csrf: newCsrf }
+  });
+  assert.equal(logoutAgain.status, 302);
+
+  const oldPassword = await client.request('/login', {
+    method: 'POST',
+    form: { password: 'testpassword123', next: '/' }
+  });
+  assert.equal(oldPassword.status, 401);
+
+  const newPassword = await client.request('/login', {
+    method: 'POST',
+    form: { password: 'changedpassword123', next: '/' }
+  });
+  assert.equal(newPassword.status, 302);
+});

@@ -1,0 +1,136 @@
+<%- include('../partials/app-head', { pageTitle: 'Categories', active: 'settings' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/settings"><%- icon('arrow-left') %> Back to settings</a>
+    <h1>Categories</h1>
+    <p class="page-sub">Small labels that make the ledger easier to scan.</p>
+  </div>
+</div>
+
+<div class="settings-two-col">
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Add a category</h2>
+        <p>Expense and income categories stay separate.</p>
+      </div>
+    </div>
+
+    <form method="post" action="/settings/categories" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid form-grid--two">
+        <label class="field">
+          <span>Name</span>
+          <input name="name" type="text" maxlength="60" placeholder="e.g. Coffee, Rent, Bonus" required>
+        </label>
+        <label class="field">
+          <span>Type</span>
+          <select name="kind">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+        </label>
+      </div>
+      <div class="field">
+        <span>Icon</span>
+        <div class="icon-picker">
+          <% CATEGORY_ICONS.forEach((iconName, index) => { %>
+            <label class="icon-choice" title="<%= CATEGORY_ICON_LABELS[iconName] || iconName %>">
+              <input type="radio" name="icon" value="<%= iconName %>" <%= index === 0 ? 'checked' : '' %>>
+              <span><%- icon(iconName) %></span>
+            </label>
+          <% }) %>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit"><%- icon('plus') %> Add category</button>
+    </form>
+  </section>
+
+  <div class="category-settings">
+    <% ['expense', 'income'].forEach((kind) => { %>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2><%= kind === 'expense' ? 'Expense' : 'Income' %> categories</h2>
+            <p><%= categories.filter((category) => category.kind === kind).length %> in this group.</p>
+          </div>
+          <span class="tag <%= kind === 'income' ? 'tag--accent' : '' %>"><%= kind === 'expense' ? 'Money out' : 'Money in' %></span>
+        </div>
+
+        <div class="category-list">
+          <% categories.filter((category) => category.kind === kind).forEach((category) => { %>
+            <div class="category-row <%= category.archived ? 'is-archived' : '' %>">
+              <span class="category-icon category-icon--lg"><%- icon(category.icon) %></span>
+              <span class="category-row-main">
+                <span class="category-row-title">
+                  <strong><%= category.name %></strong>
+                  <% if (category.archived) { %><span class="tag">Archived</span><% } %>
+                </span>
+                <span class="category-row-meta"><%= category.record_count %> record<%= Number(category.record_count) === 1 ? '' : 's' %></span>
+              </span>
+            </div>
+            <details class="row-details">
+              <summary class="row-details-summary">
+                <span><%- icon('pencil') %> Edit <%= category.name %></span>
+                <%- icon('chevron-down') %>
+              </summary>
+              <div class="row-details-body">
+                <form method="post" action="/settings/categories/<%= category.id %>" class="stack-form">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <div class="form-grid form-grid--two">
+                    <label class="field">
+                      <span>Name</span>
+                      <input name="name" type="text" maxlength="60" value="<%= category.name %>" required>
+                    </label>
+                    <label class="field">
+                      <span>Type</span>
+                      <select name="kind">
+                        <option value="expense" <%= category.kind === 'expense' ? 'selected' : '' %>>Expense</option>
+                        <option value="income" <%= category.kind === 'income' ? 'selected' : '' %>>Income</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="field">
+                    <span>Icon</span>
+                    <div class="icon-picker">
+                      <% CATEGORY_ICONS.forEach((iconName) => { %>
+                        <label class="icon-choice" title="<%= CATEGORY_ICON_LABELS[iconName] || iconName %>">
+                          <input type="radio" name="icon" value="<%= iconName %>" <%= category.icon === iconName ? 'checked' : '' %>>
+                          <span><%- icon(iconName) %></span>
+                        </label>
+                      <% }) %>
+                    </div>
+                  </div>
+                  <label class="check-row check-row--compact">
+                    <input type="checkbox" name="archived" value="1" <%= category.archived ? 'checked' : '' %>>
+                    <span class="check-box"><%- icon('check') %></span>
+                    <span><strong>Archived</strong><small>Hide from new records</small></span>
+                  </label>
+                  <div class="inline-actions">
+                    <button class="btn btn-secondary" type="submit"><%- icon('check') %> Save category</button>
+                    <% if (Number(category.record_count) > 0) { %>
+                      <span class="field-hint">Used by records, so archive instead of deleting.</span>
+                    <% } %>
+                  </div>
+                </form>
+                <% if (Number(category.record_count) === 0) { %>
+                  <form method="post" action="/settings/categories/<%= category.id %>/delete"
+                        class="inline-actions" data-confirm="Delete this category?">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash') %> Delete category</button>
+                  </form>
+                <% } %>
+              </div>
+            </details>
+          <% }) %>
+          <% if (!categories.some((category) => category.kind === kind)) { %>
+            <div class="empty-media empty-media--compact"><p>No categories in this group yet.</p></div>
+          <% } %>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+</div>
+
+<%- include('../partials/app-foot') %>

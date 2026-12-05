@@ -1,0 +1,24 @@
+<%- include('partials/auth-head', { pageTitle: status === 404 ? 'Not found' : 'Something went wrong' }) %>
+
+<section class="auth-card error-card">
+  <div class="error-mark"><%- icon(status === 404 ? 'search' : 'alert') %></div>
+  <div class="auth-eyebrow"><span class="eyebrow-dot"></span> <%= status %></div>
+  <h1><%= status === 404 ? 'That page slipped out of the pocket.' : 'Something went wrong.' %></h1>
+  <p class="auth-lede"><%= message %></p>
+  <div class="error-actions">
+    <% if (user) { %>
+      <a class="btn btn-primary" href="/"><%- icon('home') %> Back to overview</a>
+      <a class="btn btn-ghost" href="/records">Records</a>
+    <% } else { %>
+      <a class="btn btn-primary" href="/login"><%- icon('lock') %> Sign in</a>
+    <% } %>
+  </div>
+</section>
+
+<div class="auth-swatches" aria-hidden="true">
+  <span class="swatch swatch-main"></span>
+  <span class="swatch swatch-accent"></span>
+  <span class="swatch swatch-action"></span>
+</div>
+
+<%- include('partials/auth-foot') %>

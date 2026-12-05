@@ -1,0 +1,140 @@
+<%- include('../partials/app-head', { pageTitle: 'Records', active: 'records' }) %>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Ledger</p>
+    <h1>Records</h1>
+    <p class="page-sub">Every expense, income, and transfer in one place.</p>
+  </div>
+  <div class="page-actions desktop-only">
+    <a class="btn btn-primary" href="/records/new"><%- icon('plus') %> Add record</a>
+  </div>
+</div>
+
+<section class="panel filter-panel">
+  <form method="get" action="/records" class="filter-form">
+    <div class="filter-search">
+      <span class="input-wrap">
+        <%- icon('search', 'input-icon') %>
+        <input type="search" name="q" value="<%= filters.q %>" maxlength="100"
+               placeholder="Search titles and descriptions" aria-label="Search records">
+      </span>
+    </div>
+    <div class="filter-fields">
+      <label class="filter-field">
+        <span>Month</span>
+        <select name="month">
+          <option value="all" <%= filters.month === 'all' ? 'selected' : '' %>>All time</option>
+          <% monthOptions(24, filters.month === 'all' ? currentMonthIso() : filters.month).forEach((option) => { %>
+            <option value="<%= option.value %>" <%= filters.month === option.value ? 'selected' : '' %>><%= option.label %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Type</span>
+        <select name="kind">
+          <option value="all" <%= filters.kind === 'all' ? 'selected' : '' %>>All types</option>
+          <option value="expense" <%= filters.kind === 'expense' ? 'selected' : '' %>>Expenses</option>
+          <option value="income" <%= filters.kind === 'income' ? 'selected' : '' %>>Income</option>
+          <option value="transfer" <%= filters.kind === 'transfer' ? 'selected' : '' %>>Transfers</option>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Wallet</span>
+        <select name="account">
+          <option value="">All wallets</option>
+          <% accounts.forEach((account) => { %>
+            <option value="<%= account.id %>" <%= filters.accountId === account.id ? 'selected' : '' %>>
+              <%= account.name %><%= account.archived ? ' (archived)' : '' %>
+            </option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Category</span>
+        <select name="category">
+          <option value="">All categories</option>
+          <% categories.forEach((category) => { %>
+            <option value="<%= category.id %>" <%= filters.categoryId === category.id ? 'selected' : '' %>>
+              <%= category.name %> · <%= category.kind === 'income' ? 'income' : 'expense' %><%= category.archived ? ' (archived)' : '' %>
+            </option>
+          <% }) %>
+        </select>
+      </label>
+      <button class="btn btn-secondary filter-submit" type="submit">
+        <%- icon('filter') %> Apply
+      </button>
+      <% if (filters.q || filters.month !== currentMonthIso() || filters.kind !== 'all' || filters.accountId || filters.categoryId) { %>
+        <a class="filter-clear" href="/records">Clear</a>
+      <% } %>
+    </div>
+  </form>
+</section>
+
+<section class="list-summary" aria-label="Record totals">
+  <div class="summary-chip">
+    <span class="summary-label"><%= formatMonth(filters.month) %></span>
+    <strong><%= total %> record<%= total === 1 ? '' : 's' %></strong>
+  </div>
+  <div class="summary-chip">
+    <span class="summary-label">Money in</span>
+    <strong class="is-in">+<%= formatCents(summary.incomeCents) %></strong>
+  </div>
+  <div class="summary-chip">
+    <span class="summary-label">Money out</span>
+    <strong><%= formatCents(summary.expenseCents) %></strong>
+  </div>
+  <div class="summary-chip">
+    <span class="summary-label">Net</span>
+    <strong class="<%= summary.netCents >= 0 ? 'is-in' : '' %>"><%= formatCents(summary.netCents) %></strong>
+  </div>
+</section>
+
+<section class="panel">
+  <% if (records.length) { %>
+    <div class="record-list record-list--page">
+      <% records.forEach((record) => { %>
+        <%- include('../partials/record-row', { record }) %>
+      <% }) %>
+    </div>
+
+    <% if (pageCount > 1) { %>
+      <nav class="pagination" aria-label="Pages">
+        <% if (page > 1) { %>
+          <a class="btn btn-ghost btn-sm" href="<%= buildUrl('/records', { ...queryFilters, page: page - 1 }) %>">
+            <%- icon('chevron-left') %> Newer
+          </a>
+        <% } else { %>
+          <span class="pagination-spacer"></span>
+        <% } %>
+        <span class="pagination-label">Page <%= page %> of <%= pageCount %></span>
+        <% if (page < pageCount) { %>
+          <a class="btn btn-ghost btn-sm" href="<%= buildUrl('/records', { ...queryFilters, page: page + 1 }) %>">
+            Older <%- icon('chevron-right') %>
+          </a>
+        <% } %>
+      </nav>
+    <% } %>
+  <% } else { %>
+    <div class="empty-state">
+      <span class="empty-icon"><%- icon(filters.q ? 'search' : 'list') %></span>
+      <h3><%= filters.q ? 'No records match that search.' : 'Nothing recorded here yet.' %></h3>
+      <p>
+        <%= filters.q
+          ? 'Try a different word, or clear the filters.'
+          : 'Add an expense, income, or transfer and it will appear here.' %>
+      </p>
+      <% if (filters.q || filters.kind !== 'all' || filters.accountId || filters.categoryId) { %>
+        <a class="btn btn-secondary" href="/records">Clear filters</a>
+      <% } else { %>
+        <a class="btn btn-primary" href="/records/new"><%- icon('plus') %> Add record</a>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<a class="mobile-fab" href="/records/new" aria-label="Add record">
+  <%- icon('plus') %>
+</a>
+
+<%- include('../partials/app-foot') %>

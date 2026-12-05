@@ -1,0 +1,31 @@
+<a class="record-row" href="/records/<%= record.id %>">
+  <span class="record-icon <%= record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
+    <%- icon(recordIconName(record)) %>
+  </span>
+  <span class="record-main">
+    <span class="record-title-line">
+      <span class="record-title"><%= record.title %></span>
+      <% if (Number(record.photo_count) > 0) { %>
+        <span class="photo-badge" title="<%= record.photo_count %> photo<%= Number(record.photo_count) === 1 ? '' : 's' %>">
+          <%- icon('camera') %><%= record.photo_count %>
+        </span>
+      <% } %>
+      <% if (record.loan_id) { %><span class="tag tag--accent">Loan</span><% } %>
+    </span>
+    <span class="record-meta">
+      <% if (record.kind === 'transfer') { %>
+        <span>Transfer to <%= record.transfer_account_name %></span>
+      <% } else { %>
+        <span><%= record.category_name || recordBadge(record) %></span>
+      <% } %>
+      <span class="meta-dot">·</span>
+      <span><%= record.account_name %></span>
+      <span class="meta-dot">·</span>
+      <span><%= dateLabel(record.occurred_on) %></span>
+    </span>
+  </span>
+  <span class="record-side">
+    <span class="record-amount is-<%= recordDirection(record.kind) %>"><%= recordAmount(record) %></span>
+    <span class="record-date"><%= formatDate(record.occurred_on, { short: true }) %></span>
+  </span>
+</a>

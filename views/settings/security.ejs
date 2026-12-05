@@ -1,0 +1,78 @@
+<%- include('../partials/app-head', { pageTitle: 'Security', active: 'settings' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/settings"><%- icon('arrow-left') %> Back to settings</a>
+    <h1>Security</h1>
+    <p class="page-sub">One password, one private server, no cloud account.</p>
+  </div>
+</div>
+
+<div class="settings-two-col">
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Change password</h2>
+        <p>Changing it signs out every other device.</p>
+      </div>
+    </div>
+
+    <form method="post" action="/settings/security/password" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field">
+        <span>Current password</span>
+        <input name="current_password" type="password" autocomplete="current-password" required>
+      </label>
+      <label class="field">
+        <span>New password</span>
+        <input name="new_password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required>
+        <small class="field-hint">At least 8 characters. Longer is better.</small>
+      </label>
+      <label class="field">
+        <span>Confirm new password</span>
+        <input name="confirm_password" type="password" minlength="8" maxlength="200" autocomplete="new-password" required>
+      </label>
+      <button class="btn btn-primary" type="submit"><%- icon('lock') %> Change password</button>
+    </form>
+  </section>
+
+  <aside class="appearance-side">
+    <section class="panel">
+      <h2>How access works</h2>
+      <ul class="security-list">
+        <li>
+          <span class="stat-icon is-accent"><%- icon('shield') %></span>
+          <span><strong>No public endpoint.</strong> Trackpocket is meant for your LAN or Tailscale tailnet, never a port-forwarded public address.</span>
+        </li>
+        <li>
+          <span class="stat-icon is-accent"><%- icon('lock') %></span>
+          <span><strong>Session cookie.</strong> The login token is HttpOnly, SameSite, and stored hashed in SQLite. It expires after 30 days.</span>
+        </li>
+        <li>
+          <span class="stat-icon is-accent"><%- icon('user') %></span>
+          <span><strong>The network is not the password.</strong> Someone on the same Wi-Fi still needs the Trackpocket password.</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Password recovery</h2>
+      <p class="muted-text">
+        There is no recovery email. If you forget the password, run this on the server:
+      </p>
+      <pre class="code-block">npm run reset-password -- "new-password"</pre>
+      <p class="field-hint">This signs out every device. You can also set <code>TRACKPOCKET_DATA</code> first if your data directory is elsewhere.</p>
+    </section>
+
+    <section class="panel">
+      <h2>This instance</h2>
+      <dl class="mini-list">
+        <div><dt>Created</dt><dd><%= formatDate((user.created_at || '').slice(0, 10)) %></dd></div>
+        <div><dt>Last changed</dt><dd><%= dateTimeLabel(user.updated_at) %></dd></div>
+        <div><dt>Users</dt><dd>1 owner</dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/app-foot') %>

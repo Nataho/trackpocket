@@ -1,0 +1,113 @@
+<%- include('../partials/app-head', { pageTitle: 'Add loan', active: 'loans' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/loans"><%- icon('arrow-left') %> Back to loans</a>
+    <h1>Add a loan</h1>
+    <p class="page-sub">Record who owes whom, and whether the money already moved.</p>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert--error" role="alert">
+    <%- icon('alert') %><span><%= error %></span>
+  </div>
+<% } %>
+
+<form method="post" action="/loans" class="loan-form" data-loan-form>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="panel form-panel">
+    <div class="direction-choice" role="radiogroup" aria-label="Loan direction">
+      <label class="direction-option is-receivable">
+        <input type="radio" name="direction" value="owed_to_me" <%= values.direction === 'owed_to_me' ? 'checked' : '' %>>
+        <span class="direction-icon"><%- icon('arrow-down-left') %></span>
+        <span class="direction-copy">
+          <strong>They owe me</strong>
+          <small>I lent money out</small>
+        </span>
+      </label>
+      <label class="direction-option is-payable">
+        <input type="radio" name="direction" value="i_owe" <%= values.direction === 'i_owe' ? 'checked' : '' %>>
+        <span class="direction-icon"><%- icon('arrow-up-right') %></span>
+        <span class="direction-copy">
+          <strong>I owe them</strong>
+          <small>I borrowed money</small>
+        </span>
+      </label>
+    </div>
+
+    <label class="amount-field" for="principal">
+      <span class="amount-currency">₱</span>
+      <input id="principal" name="principal" type="text" inputmode="decimal" autocomplete="off"
+             value="<%= values.principal %>" placeholder="0.00" required data-amount-input>
+    </label>
+
+    <div class="field">
+      <label for="person">Person</label>
+      <input id="person" name="person" type="text" maxlength="120" value="<%= values.person %>"
+             placeholder="Who is this loan with?" required>
+    </div>
+
+    <div class="form-grid form-grid--two">
+      <div class="field">
+        <label for="started_on">Started on</label>
+        <input id="started_on" name="started_on" type="date" value="<%= values.started_on %>" required>
+      </div>
+      <div class="field">
+        <label for="due_on">Due date <span class="label-hint">optional</span></label>
+        <input id="due_on" name="due_on" type="date" value="<%= values.due_on %>">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="note">Note <span class="label-hint">optional</span></label>
+      <textarea id="note" name="note" rows="3" maxlength="2000"
+                placeholder="What was it for? Any terms you want to remember?"><%= values.note %></textarea>
+    </div>
+  </section>
+
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Cash movement</h2>
+        <p>Keep the wallet balance in sync with this loan.</p>
+      </div>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" name="moved" value="1" <%= values.moved === '1' ? 'checked' : '' %> data-loan-moved>
+      <span class="check-box"><%- icon('check') %></span>
+      <span>
+        <strong>Record the cash movement</strong>
+        <small>Creates an expense when you lend, or income when you borrow.</small>
+      </span>
+    </label>
+
+    <div class="field" data-loan-account>
+      <label for="account_id">Wallet</label>
+      <select id="account_id" name="account_id">
+        <% accounts.forEach((account) => { %>
+          <option value="<%= account.id %>" <%= String(values.account_id) === String(account.id) ? 'selected' : '' %>>
+            <%= account.name %> · <%= accountLabel(account.kind) %>
+          </option>
+        <% }) %>
+      </select>
+      <p class="field-hint">The matching record will point back to this loan.</p>
+    </div>
+  </section>
+
+  <div class="alert alert--info">
+    <%- icon('info') %>
+    <span>Loan principal is not counted as regular spending or income. It counts toward your net worth until it is repaid.</span>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/loans">Cancel</a>
+    <button class="btn btn-primary btn-lg" type="submit">
+      <%- icon('check') %> Save loan
+    </button>
+  </div>
+</form>
+
+<%- include('../partials/app-foot') %>

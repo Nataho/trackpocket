@@ -1,0 +1,133 @@
+<%- include('../partials/app-head', { pageTitle: 'Wallets', active: 'settings' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/settings"><%- icon('arrow-left') %> Back to settings</a>
+    <h1>Wallets</h1>
+    <p class="page-sub">Where your money sits: bank accounts, cash, and e-wallets.</p>
+  </div>
+</div>
+
+<div class="settings-two-col">
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Add a wallet</h2>
+        <p>The opening balance is the starting point before any records.</p>
+      </div>
+    </div>
+
+    <form method="post" action="/settings/wallets" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field">
+        <span>Name</span>
+        <input name="name" type="text" maxlength="60" placeholder="e.g. BPI Savings, GCash, Wallet" required>
+      </label>
+      <label class="field">
+        <span>Type</span>
+        <select name="kind">
+          <% ACCOUNT_KIND_OPTIONS.forEach((kind) => { %>
+            <option value="<%= kind.id %>"><%= kind.label %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="field">
+        <span>Opening balance</span>
+        <span class="money-input">
+          <span class="money-prefix">₱</span>
+          <input name="opening_balance" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </span>
+        <small class="field-hint">Can be negative for an overdraft, or leave it at zero.</small>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit"><%- icon('plus') %> Add wallet</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Your wallets</h2>
+        <p><%= accounts.length %> total. Archived wallets keep their history but leave the dashboard.</p>
+      </div>
+    </div>
+
+    <div class="wallet-list">
+      <% accounts.forEach((account) => { %>
+        <div class="wallet-row <%= account.archived ? 'is-archived' : '' %>">
+          <span class="wallet-row-icon"><%- icon(accountIcon(account.kind)) %></span>
+          <span class="wallet-row-main">
+            <span class="wallet-row-title">
+              <strong><%= account.name %></strong>
+              <span class="tag"><%= accountLabel(account.kind) %></span>
+              <% if (account.archived) { %><span class="tag">Archived</span><% } %>
+            </span>
+            <span class="wallet-row-meta">
+              Opening <%= formatCents(account.opening_balance_cents) %>
+              <span class="meta-dot">·</span>
+              <%= account.record_count %> record<%= Number(account.record_count) === 1 ? '' : 's' %>
+            </span>
+          </span>
+          <span class="wallet-row-balance <%= Number(account.balance_cents) < 0 ? 'is-negative' : '' %>">
+            <%= formatCents(account.balance_cents) %>
+          </span>
+        </div>
+
+        <details class="row-details">
+          <summary class="row-details-summary">
+            <span><%- icon('pencil') %> Edit <%= account.name %></span>
+            <%- icon('chevron-down') %>
+          </summary>
+          <div class="row-details-body">
+            <form method="post" action="/settings/wallets/<%= account.id %>" class="stack-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <div class="form-grid form-grid--two">
+                <label class="field">
+                  <span>Name</span>
+                  <input name="name" type="text" maxlength="60" value="<%= account.name %>" required>
+                </label>
+                <label class="field">
+                  <span>Type</span>
+                  <select name="kind">
+                    <% ACCOUNT_KIND_OPTIONS.forEach((kind) => { %>
+                      <option value="<%= kind.id %>" <%= account.kind === kind.id ? 'selected' : '' %>><%= kind.label %></option>
+                    <% }) %>
+                  </select>
+                </label>
+              </div>
+              <div class="form-grid form-grid--two">
+                <label class="field">
+                  <span>Opening balance</span>
+                  <span class="money-input">
+                    <span class="money-prefix">₱</span>
+                    <input name="opening_balance" type="text" inputmode="decimal"
+                           value="<%= centsToInput(account.opening_balance_cents) %>">
+                  </span>
+                </label>
+                <label class="check-row check-row--compact">
+                  <input type="checkbox" name="archived" value="1" <%= account.archived ? 'checked' : '' %>>
+                  <span class="check-box"><%- icon('check') %></span>
+                  <span><strong>Archived</strong><small>Hide from new records and the dashboard</small></span>
+                </label>
+              </div>
+              <div class="inline-actions">
+                <button class="btn btn-secondary" type="submit"><%- icon('check') %> Save wallet</button>
+                <% if (Number(account.record_count) > 0) { %>
+                  <span class="field-hint">Archive instead of deleting: this wallet has records.</span>
+                <% } %>
+              </div>
+            </form>
+            <% if (Number(account.record_count) === 0) { %>
+              <form method="post" action="/settings/wallets/<%= account.id %>/delete"
+                    class="inline-actions" data-confirm="Delete this empty wallet?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash') %> Delete wallet</button>
+              </form>
+            <% } %>
+          </div>
+        </details>
+      <% }) %>
+    </div>
+  </section>
+</div>
+
+<%- include('../partials/app-foot') %>

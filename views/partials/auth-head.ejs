@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= pageTitle ? `${pageTitle} · ${appName}` : appName %></title>
+  <meta name="theme-color" content="<%= theme.tokens.bg %>">
+  <meta name="color-scheme" content="<%= theme.mode %>">
+  <meta name="description" content="A private, self-hosted money tracker.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <style><%- theme.css %></style>
+</head>
+<body class="<%= bodyClass || 'auth-page' %>">
+<main class="auth-shell">
+  <header class="auth-top">
+    <a class="brand" href="/" aria-label="Trackpocket">
+      <%- brandMark() %>
+      <span class="brand-copy"><strong>trackpocket</strong><small>your private ledger</small></span>
+    </a>
+  </header>

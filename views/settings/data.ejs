@@ -1,0 +1,89 @@
+<%- include('../partials/app-head', { pageTitle: 'Data & backup', active: 'settings' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/settings"><%- icon('arrow-left') %> Back to settings</a>
+    <h1>Data &amp; backup</h1>
+    <p class="page-sub">Your ledger is only as safe as the copy you keep.</p>
+  </div>
+</div>
+
+<section class="storage-grid">
+  <article class="storage-card">
+    <span class="stat-icon is-accent"><%- icon('database') %></span>
+    <span class="storage-label">Database</span>
+    <strong><%= storage.dbLabel %></strong>
+    <span class="storage-note"><%= storage.records %> records · <%= storage.loans %> open loans</span>
+  </article>
+  <article class="storage-card">
+    <span class="stat-icon is-accent"><%- icon('camera') %></span>
+    <span class="storage-label">Photos</span>
+    <strong><%= storage.uploadLabel %></strong>
+    <span class="storage-note"><%= storage.photoLabel %></span>
+  </article>
+  <article class="storage-card">
+    <span class="stat-icon is-action"><%- icon('download') %></span>
+    <span class="storage-label">Total on disk</span>
+    <strong><%= storage.totalLabel %></strong>
+    <span class="storage-note">on this Homedroid phone</span>
+  </article>
+</section>
+
+<div class="settings-two-col">
+  <section class="panel form-panel">
+    <div class="panel-head panel-head--compact">
+      <div>
+        <h2>Download a backup</h2>
+        <p>A ZIP with a clean SQLite snapshot, every photo, and a manifest.</p>
+      </div>
+    </div>
+    <a class="backup-action" href="/settings/backup">
+      <span class="backup-icon"><%- icon('download') %></span>
+      <span>
+        <strong>Create backup ZIP</strong>
+        <small>Contains your password hash and personal records. Keep it somewhere safe.</small>
+      </span>
+      <%- icon('chevron-right') %>
+    </a>
+    <p class="field-hint">
+      The download starts immediately. On a large photo library, the phone may take a few seconds
+      to snapshot the database.
+    </p>
+  </section>
+
+  <aside class="appearance-side">
+    <section class="panel">
+      <h2>Where it lives</h2>
+      <p class="field-hint">On Homedroid, keep the data outside the deployment folder so redeploys cannot wipe it.</p>
+      <div class="path-list">
+        <div><span>Data folder</span><code><%= config.dataDir %></code></div>
+        <div><span>Database</span><code><%= config.dbPath %></code></div>
+        <div><span>Photos</span><code><%= config.uploadsDir %></code></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Restoring</h2>
+      <ol class="steps-list">
+        <li>Stop the Trackpocket deployment in Homedroid.</li>
+        <li>Download and unzip the backup on your computer.</li>
+        <li>Using SFTP or Homedroid Files, replace <code>trackpocket.db</code> and the <code>uploads</code> folder in the data folder.</li>
+        <li>Start the deployment again and sign in.</li>
+      </ol>
+      <div class="alert alert--warning alert--inline">
+        <%- icon('alert') %>
+        <span>Backups contain your password hash and every photo. Treat the ZIP like cash.</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Keep a second copy</h2>
+      <p class="muted-text">
+        Homedroid can run Syncthing. Sync the data folder to a computer or another phone so a lost
+        device does not take the ledger with it. A backup on the same phone is not a backup.
+      </p>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/app-foot') %>

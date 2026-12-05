@@ -1,0 +1,52 @@
+<%- include('partials/auth-head', { pageTitle: 'Sign in' }) %>
+
+<section class="auth-card">
+  <div class="auth-eyebrow">
+    <span class="eyebrow-dot"></span> Welcome back
+  </div>
+  <h1>Unlock your pocket.</h1>
+  <p class="auth-lede">
+    Enter the password for this Trackpocket server.
+  </p>
+
+  <% if (error) { %>
+    <div class="alert alert--error" role="alert">
+      <%- icon('alert') %><span><%= error %></span>
+    </div>
+  <% } %>
+
+  <form method="post" action="/login" class="auth-form" autocomplete="off">
+    <input type="hidden" name="username" value="owner" autocomplete="username">
+    <input type="hidden" name="next" value="<%= next || '/' %>">
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="input-wrap">
+        <%- icon('lock', 'input-icon') %>
+        <input id="password" name="password" type="password" maxlength="200"
+               autocomplete="current-password" required autofocus placeholder="Your password">
+        <button class="input-action" type="button" data-toggle-password="password" aria-label="Show password">
+          <%- icon('eye') %>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">
+      <%- icon('arrow-up-right') %> Sign in
+    </button>
+  </form>
+
+  <details class="auth-help">
+    <summary>Forgot your password?</summary>
+    <p>
+      On the server, run <code>npm run reset-password -- "your-new-password"</code> from the
+      Trackpocket folder. This signs out every device.
+    </p>
+  </details>
+</section>
+
+<div class="auth-swatches" aria-hidden="true">
+  <span class="swatch swatch-main"></span>
+  <span class="swatch swatch-accent"></span>
+  <span class="swatch swatch-action"></span>
+</div>
+
+<%- include('partials/auth-foot') %>

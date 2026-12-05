@@ -1,0 +1,169 @@
+<%- include('../partials/app-head', { pageTitle: 'Appearance', active: 'settings' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/settings"><%- icon('arrow-left') %> Back to settings</a>
+    <h1>Appearance</h1>
+    <p class="page-sub">Three colours. One calm interface. Pick a preset or make it yours.</p>
+  </div>
+</div>
+
+<div class="appearance-layout">
+  <form method="post" action="/settings/appearance" class="theme-form" data-theme-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+    <section class="panel form-panel">
+      <div class="panel-head panel-head--compact">
+        <div>
+          <h2>Presets</h2>
+          <p>Main 60%, accent 30%, call to action 10%.</p>
+        </div>
+      </div>
+
+      <div class="preset-grid">
+        <% PRESETS.forEach((preset) => { %>
+          <label class="preset-card">
+            <input type="radio" name="preset" value="<%= preset.id %>"
+                   data-main="<%= preset.main %>" data-accent="<%= preset.accent %>" data-action="<%= preset.action %>"
+                   <%= theme.preset === preset.id ? 'checked' : '' %>>
+            <span class="preset-bars" aria-hidden="true">
+              <span style="background:<%= preset.main %>"></span>
+              <span style="background:<%= preset.accent %>"></span>
+              <span style="background:<%= preset.action %>"></span>
+            </span>
+            <span class="preset-copy">
+              <strong><%= preset.name %></strong>
+              <small><%= preset.tagline %></small>
+            </span>
+            <span class="preset-check"><%- icon('check') %></span>
+          </label>
+        <% }) %>
+
+        <label class="preset-card preset-card--custom">
+          <input type="radio" name="preset" value="custom" data-custom-preset
+                 <%= theme.preset === 'custom' ? 'checked' : '' %>>
+          <span class="preset-bars preset-bars--custom" aria-hidden="true">
+            <span style="background:<%= theme.main %>"></span>
+            <span style="background:<%= theme.accent %>"></span>
+            <span style="background:<%= theme.action %>"></span>
+          </span>
+          <span class="preset-copy">
+            <strong>Custom</strong>
+            <small>Choose all three yourself</small>
+          </span>
+          <span class="preset-check"><%- icon('check') %></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel form-panel" data-custom-colors>
+      <div class="panel-head panel-head--compact">
+        <div>
+          <h2>Custom colours</h2>
+          <p>Select “Custom” above, then tune the three roles.</p>
+        </div>
+      </div>
+
+      <div class="color-grid">
+        <label class="color-field">
+          <span class="color-role"><strong>Main</strong><small>60% · background and surfaces</small></span>
+          <span class="color-input-wrap">
+            <input type="color" name="main" value="<%= theme.main %>" data-color-main>
+            <code data-color-main-label><%= theme.main %></code>
+          </span>
+        </label>
+        <label class="color-field">
+          <span class="color-role"><strong>Accent</strong><small>30% · navigation, income, highlights</small></span>
+          <span class="color-input-wrap">
+            <input type="color" name="accent" value="<%= theme.accent %>" data-color-accent>
+            <code data-color-accent-label><%= theme.accent %></code>
+          </span>
+        </label>
+        <label class="color-field">
+          <span class="color-role"><strong>Call to action</strong><small>10% · buttons that matter</small></span>
+          <span class="color-input-wrap">
+            <input type="color" name="action" value="<%= theme.action %>" data-color-action>
+            <code data-color-action-label><%= theme.action %></code>
+          </span>
+        </label>
+      </div>
+
+      <% if (theme.warnings.length) { %>
+        <div class="alert alert--warning">
+          <%- icon('alert') %>
+          <span><%= theme.warnings.join(' ') %></span>
+        </div>
+      <% } %>
+      <p class="field-hint">Text and surface shades are adjusted automatically for readability.</p>
+    </section>
+
+    <div class="form-actions form-actions--flat">
+      <a class="btn btn-ghost" href="/settings">Cancel</a>
+      <button class="btn btn-primary btn-lg" type="submit"><%- icon('check') %> Save theme</button>
+    </div>
+  </form>
+
+  <aside class="appearance-side">
+    <section class="panel preview-panel">
+      <div class="panel-head panel-head--compact">
+        <div>
+          <h2>Live preview</h2>
+          <p>This is how the interface will feel.</p>
+        </div>
+      </div>
+
+      <div class="theme-preview" data-theme-preview>
+        <div class="preview-topbar">
+          <span class="preview-brand">
+            <span class="preview-mark" aria-hidden="true"></span>
+            <span>trackpocket</span>
+          </span>
+          <span class="preview-nav is-active">Home</span>
+          <span class="preview-nav">Records</span>
+          <span class="preview-avatar" aria-hidden="true">N</span>
+        </div>
+        <div class="preview-body">
+          <span class="preview-label">Total balance</span>
+          <strong class="preview-balance">₱12,480<span>.50</span></strong>
+          <div class="preview-actions">
+            <span class="preview-button">+ Add record</span>
+            <span class="preview-chip">₱8,200 bank</span>
+            <span class="preview-chip">₱4,280 cash</span>
+          </div>
+          <div class="preview-card">
+            <span class="preview-row-icon" aria-hidden="true"></span>
+            <span class="preview-row-copy">
+              <strong>Lunch with friends</strong>
+              <small>Food · Cash · Today</small>
+            </span>
+            <span class="preview-row-amount">−₱480.00</span>
+          </div>
+          <div class="preview-card">
+            <span class="preview-row-icon is-accent" aria-hidden="true"></span>
+            <span class="preview-row-copy">
+              <strong>Salary</strong>
+              <small>Income · Bank · Today</small>
+            </span>
+            <span class="preview-row-amount is-accent">+₱18,000.00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>The 60 / 30 / 10 rule</h2>
+      <div class="split-visual" aria-hidden="true">
+        <span class="split-main" style="flex: 60;"></span>
+        <span class="split-accent" style="flex: 30;"></span>
+        <span class="split-action" style="flex: 10;"></span>
+      </div>
+      <ul class="plain-list">
+        <li><span class="legend-dot" style="background:<%= theme.main %>"></span><strong>Main</strong> keeps the room quiet.</li>
+        <li><span class="legend-dot" style="background:<%= theme.accent %>"></span><strong>Accent</strong> points at what matters.</li>
+        <li><span class="legend-dot" style="background:<%= theme.action %>"></span><strong>Action</strong> is for the next step.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<%- include('../partials/app-foot') %>

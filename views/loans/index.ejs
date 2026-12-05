@@ -1,0 +1,116 @@
+<%- include('../partials/app-head', { pageTitle: 'Loans', active: 'loans' }) %>
+
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Between people</p>
+    <h1>Loans</h1>
+    <p class="page-sub">Money you lent out, and money you borrowed.</p>
+  </div>
+  <div class="page-actions desktop-only">
+    <a class="btn btn-primary" href="/loans/new"><%- icon('plus') %> Add loan</a>
+  </div>
+</div>
+
+<section class="loan-summary-grid">
+  <a class="loan-summary-card is-receivable" href="/loans?view=owed_to_me">
+    <span class="stat-icon is-accent"><%- icon('arrow-down-left') %></span>
+    <span class="loan-summary-label">Owed to me</span>
+    <strong class="loan-summary-amount is-in"><%= formatCents(summary.receivableCents) %></strong>
+    <span class="loan-summary-note"><%= summary.receivableCount %> open loan<%= summary.receivableCount === 1 ? '' : 's' %></span>
+  </a>
+  <a class="loan-summary-card is-payable" href="/loans?view=i_owe">
+    <span class="stat-icon is-action"><%- icon('arrow-up-right') %></span>
+    <span class="loan-summary-label">I owe</span>
+    <strong class="loan-summary-amount"><%= formatCents(summary.payableCents) %></strong>
+    <span class="loan-summary-note"><%= summary.payableCount %> open loan<%= summary.payableCount === 1 ? '' : 's' %></span>
+  </a>
+  <div class="loan-summary-card is-net">
+    <span class="stat-icon"><%- icon('coins') %></span>
+    <span class="loan-summary-label">Net position</span>
+    <strong class="loan-summary-amount <%= summary.netCents >= 0 ? 'is-in' : '' %>"><%= formatCents(summary.netCents) %></strong>
+    <span class="loan-summary-note">Receivable minus payable</span>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="Loan filters">
+  <a href="/loans?view=all" class="tab <%= view === 'all' ? 'is-active' : '' %>">All</a>
+  <a href="/loans?view=owed_to_me" class="tab <%= view === 'owed_to_me' ? 'is-active' : '' %>">They owe me</a>
+  <a href="/loans?view=i_owe" class="tab <%= view === 'i_owe' ? 'is-active' : '' %>">I owe</a>
+  <a href="/loans?view=settled" class="tab <%= view === 'settled' ? 'is-active' : '' %>">Settled</a>
+</nav>
+
+<section class="panel">
+  <% if (loans.length) { %>
+    <div class="panel-head panel-head--list">
+      <div>
+        <h2><%= view === 'all' ? 'All loans' : view === 'settled' ? 'Settled loans' : view === 'owed_to_me' ? 'They owe me' : 'I owe' %></h2>
+        <% const openCount = loans.filter((item) => item.status === 'open').length; %>
+        <% const settledCount = loans.length - openCount; %>
+        <p>
+          <% if (view === 'settled') { %>
+            <%= loans.length %> settled
+          <% } else { %>
+            <%= openCount %> open<% if (settledCount) { %> · <%= settledCount %> settled<% } %><% if (view !== 'settled') { %> · <%= formatCents(viewRemainingCents) %> outstanding<% } %>
+          <% } %>
+        </p>
+      </div>
+    </div>
+
+    <div class="loan-list">
+      <% loans.forEach((loan) => { %>
+        <a class="loan-row" href="/loans/<%= loan.id %>">
+          <span class="avatar <%= loan.direction === 'owed_to_me' ? 'avatar--accent' : 'avatar--action' %>">
+            <%= initials(loan.person) %>
+          </span>
+          <span class="loan-main">
+            <span class="loan-title-line">
+              <strong><%= loan.person %></strong>
+              <span class="tag <%= loan.direction === 'owed_to_me' ? 'tag--accent' : 'tag--action' %>">
+                <%= loanDirectionShort(loan.direction) %>
+              </span>
+              <% if (loan.status === 'settled') { %><span class="tag tag--success">Settled</span><% } %>
+            </span>
+            <span class="loan-meta">
+              <%= dueLabel(loan.due_on, loan.status) %>
+              <span class="meta-dot">·</span>
+              <%= loan.disbursement_record_id ? 'Cash movement recorded' : 'No cash movement recorded' %>
+            </span>
+            <span class="progress-track" aria-hidden="true">
+              <span class="progress-fill <%= loan.direction === 'owed_to_me' ? '' : 'is-action' %>"
+                    style="width: <%= Math.round(percentPaid(loan.paid_cents, loan.principal_cents)) %>%"></span>
+            </span>
+          </span>
+          <span class="loan-amount">
+            <small>remaining</small>
+            <strong class="<%= loan.status === 'open' ? (loan.direction === 'owed_to_me' ? 'is-in' : '') : 'is-muted' %>">
+              <%= formatCents(loan.remaining_cents) %>
+            </strong>
+            <span>of <%= formatCents(loan.principal_cents) %></span>
+          </span>
+          <span class="row-chevron"><%- icon('chevron-right') %></span>
+        </a>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="empty-state">
+      <span class="empty-icon"><%- icon('coins') %></span>
+      <h3>No loans here.</h3>
+      <p>
+        <%= view === 'settled'
+          ? 'Loans move here when the full amount has been paid.'
+          : 'Track money you lend to someone, or money you borrow from someone.' %>
+      </p>
+      <% if (view !== 'settled') { %>
+        <a class="btn btn-primary" href="/loans/new?direction=<%= view === 'i_owe' ? 'i_owe' : 'owed_to_me' %>">
+          <%- icon('plus') %> Add loan
+        </a>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<a class="mobile-fab" href="/loans/new" aria-label="Add loan">
+  <%- icon('plus') %>
+</a>
+
+<%- include('../partials/app-foot') %>

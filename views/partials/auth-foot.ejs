@@ -1,0 +1,23 @@
+  <footer class="auth-footer">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span>Private by design · no cloud, no tracking</span>
+    <span class="auth-version">v<%= appVersion %></span>
+  </footer>
+</main>
+
+<div class="toast-region" aria-live="polite" aria-atomic="true">
+  <% if (flash) { %>
+    <div class="toast toast--<%= flash.type %>" data-toast>
+      <span class="toast-icon">
+        <%- icon(flash.type === 'error' ? 'alert' : flash.type === 'info' ? 'info' : 'check') %>
+      </span>
+      <span class="toast-message"><%= flash.message %></span>
+      <button type="button" class="toast-close" data-toast-close aria-label="Dismiss">
+        <%- icon('x') %>
+      </button>
+    </div>
+  <% } %>
+</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

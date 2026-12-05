@@ -1,0 +1,58 @@
+    </main>
+
+    <nav class="bottom-nav" aria-label="Primary">
+      <a href="/" class="bottom-link <%= active === 'home' ? 'is-active' : '' %>" <%= active === 'home' ? 'aria-current="page"' : '' %>>
+        <%- icon('home') %><span>Home</span>
+      </a>
+      <a href="/records" class="bottom-link <%= active === 'records' ? 'is-active' : '' %>" <%= active === 'records' ? 'aria-current="page"' : '' %>>
+        <%- icon('list') %><span>Records</span>
+      </a>
+      <a href="/records/new" class="bottom-add" aria-label="Add record">
+        <%- icon('plus') %>
+      </a>
+      <a href="/loans" class="bottom-link <%= active === 'loans' ? 'is-active' : '' %>" <%= active === 'loans' ? 'aria-current="page"' : '' %>>
+        <%- icon('coins') %><span>Loans</span>
+      </a>
+      <a href="/settings" class="bottom-link <%= active === 'settings' ? 'is-active' : '' %>" <%= active === 'settings' ? 'aria-current="page"' : '' %>>
+        <%- icon('sliders') %><span>Settings</span>
+      </a>
+    </nav>
+  </div>
+</div>
+
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog" class="modal-card">
+    <div class="modal-icon"><%- icon('alert') %></div>
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-message">This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" value="cancel">Cancel</button>
+      <button class="btn btn-danger" value="confirm" id="confirm-ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
+  <button class="lightbox-close icon-btn" type="button" data-lightbox-close aria-label="Close">
+    <%- icon('x') %>
+  </button>
+  <img id="lightbox-image" src="" alt="">
+</dialog>
+
+<div class="toast-region" aria-live="polite" aria-atomic="true">
+  <% if (flash) { %>
+    <div class="toast toast--<%= flash.type %>" data-toast>
+      <span class="toast-icon">
+        <%- icon(flash.type === 'error' ? 'alert' : flash.type === 'info' ? 'info' : 'check') %>
+      </span>
+      <span class="toast-message"><%= flash.message %></span>
+      <button type="button" class="toast-close" data-toast-close aria-label="Dismiss">
+        <%- icon('x') %>
+      </button>
+    </div>
+  <% } %>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

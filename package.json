@@ -1,0 +1,23 @@
+{
+  "name": "trackpocket",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A private, self-hosted money tracker for the homelab.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "demo": "node scripts/seed-demo.js",
+    "reset-password": "node scripts/reset-password.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "yazl": "^3.3.1"
+  }
+}

@@ -1,0 +1,56 @@
+<%- include('partials/auth-head', { pageTitle: 'Set up' }) %>
+
+<section class="auth-card">
+  <div class="auth-eyebrow">
+    <span class="eyebrow-dot"></span> First run
+  </div>
+  <h1>Make Trackpocket yours.</h1>
+  <p class="auth-lede">
+    One password protects this ledger. It lives only on your server, behind your network or Tailscale.
+  </p>
+
+  <% if (error) { %>
+    <div class="alert alert--error" role="alert">
+      <%- icon('alert') %><span><%= error %></span>
+    </div>
+  <% } %>
+
+  <form method="post" action="/setup" class="auth-form" autocomplete="off">
+    <input type="hidden" name="username" value="owner" autocomplete="username">
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="input-wrap">
+        <%- icon('lock', 'input-icon') %>
+        <input id="password" name="password" type="password" minlength="8" maxlength="200"
+               autocomplete="new-password" required autofocus placeholder="At least 8 characters">
+        <button class="input-action" type="button" data-toggle-password="password" aria-label="Show password">
+          <%- icon('eye') %>
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm password</label>
+      <div class="input-wrap">
+        <%- icon('lock', 'input-icon') %>
+        <input id="confirm" name="confirm" type="password" minlength="8" maxlength="200"
+               autocomplete="new-password" required placeholder="Type it again">
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">
+      <%- icon('sparkles') %> Create my ledger
+    </button>
+  </form>
+
+  <div class="auth-note">
+    <%- icon('shield') %>
+    <p>Use a password you do not use anywhere else. There is no password reset email on a private server.</p>
+  </div>
+</section>
+
+<div class="auth-swatches" aria-hidden="true">
+  <span class="swatch swatch-main"></span>
+  <span class="swatch swatch-accent"></span>
+  <span class="swatch swatch-action"></span>
+</div>
+
+<%- include('partials/auth-foot') %>
