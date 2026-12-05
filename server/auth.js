@@ -7,6 +7,7 @@ import {
 import { nowIso } from './dates.js';
 
 export const SESSION_COOKIE = 'tp_session';
+export const PREAUTH_COOKIE = 'tp_preauth';
 const SCRYPT_N = 16_384;
 const SCRYPT_R = 8;
 const SCRYPT_P = 1;
@@ -160,6 +161,29 @@ export function safeTokenEqual(a, b) {
   const right = Buffer.from(String(b || ''));
   if (!left.length || left.length !== right.length) return false;
   return timingSafeEqual(left, right);
+}
+
+export function readPreauthToken(req) {
+  return req.cookies?.[PREAUTH_COOKIE] || '';
+}
+
+export function issuePreauthToken(req, res, config) {
+  let token = readPreauthToken(req);
+  if (!token || token.length < 32) {
+    token = randomBytes(32).toString('base64url');
+    res.cookie(PREAUTH_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: cookieSecure(req, config),
+      path: '/',
+      maxAge: 60 * 60 * 1000
+    });
+  }
+  return token;
+}
+
+export function clearPreauthToken(req, res, config) {
+  res.clearCookie(PREAUTH_COOKIE, clearCookieOptions(req, config));
 }
 
 export function createLoginLimiter({ windowMs = 15 * 60_000, max = 10 } = {}) {

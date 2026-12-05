@@ -90,23 +90,6 @@ function securityHeaders(req, res, next) {
   next();
 }
 
-function sameOriginCheck(req, res, next) {
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-  const origin = req.get('origin');
-  if (!origin) return next();
-  const host = req.get('host') || '';
-  const hostname = host.split(':')[0].replace(/^\[|\]$/g, '');
-  const loopback = ['localhost', '127.0.0.1', '::1'].includes(hostname);
-  try {
-    const url = new URL(origin);
-    if (url.host === host) return next();
-  } catch {
-    // Opaque origins are only tolerated for loopback development and tests.
-    if (origin === 'null' && loopback) return next();
-  }
-  return res.status(403).send('Cross-site requests are not allowed.');
-}
-
 function attachSession(db, config) {
   return (req, res, next) => {
     const token = req.cookies?.[SESSION_COOKIE];
@@ -252,7 +235,6 @@ export function createApp({ db, config }) {
 
   app.use(flashMiddleware);
   app.use(attachSession(db, config));
-  app.use(sameOriginCheck);
   app.use(loadGlobals(db));
 
   app.get('/health', (req, res) => {

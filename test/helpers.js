@@ -88,11 +88,20 @@ export class TestClient {
   }
 }
 
+export async function getPreauthToken(client, pathname) {
+  const page = await client.get(pathname);
+  const html = await page.text();
+  const match = html.match(/name="auth_csrf" value="([^"]+)"/);
+  if (!match) throw new Error(`No auth CSRF token on ${pathname} (${page.status})`);
+  return match[1];
+}
+
 export async function setupTestUser(server, password = 'testpassword123') {
   const client = server.client();
+  const authCsrf = await getPreauthToken(client, '/setup');
   const response = await client.request('/setup', {
     method: 'POST',
-    form: { password, confirm: password }
+    form: { auth_csrf: authCsrf, password, confirm: password }
   });
   if (![302, 303].includes(response.status)) {
     throw new Error(`Setup failed with ${response.status}: ${await response.text()}`);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { createTestServer, setupTestUser } from './helpers.js';
+import { createTestServer, getPreauthToken, setupTestUser } from './helpers.js';
 import { todayIso } from '../server/dates.js';
 import { getAccountWithBalance } from '../server/services/accounts.js';
 import { getLoan, getLoanSummary } from '../server/services/loans.js';
@@ -348,15 +348,17 @@ test('Trackpocket core flow', async (t) => {
   assert.equal(afterLogout.status, 302);
   assert.match(afterLogout.headers.get('location'), /^\/login/);
 
+  const wrongLoginCsrf = await getPreauthToken(client, '/login');
   const wrongLogin = await client.request('/login', {
     method: 'POST',
-    form: { password: 'wrong-password', next: '/' }
+    form: { auth_csrf: wrongLoginCsrf, password: 'wrong-password', next: '/' }
   });
   assert.equal(wrongLogin.status, 401);
 
+  const rightLoginCsrf = await getPreauthToken(client, '/login');
   const rightLogin = await client.request('/login', {
     method: 'POST',
-    form: { password: 'testpassword123', next: '/' }
+    form: { auth_csrf: rightLoginCsrf, password: 'testpassword123', next: '/' }
   });
   assert.equal(rightLogin.status, 302);
   assert.equal(rightLogin.headers.get('location'), '/');
@@ -379,15 +381,17 @@ test('Trackpocket core flow', async (t) => {
   });
   assert.equal(logoutAgain.status, 302);
 
+  const oldPasswordCsrf = await getPreauthToken(client, '/login');
   const oldPassword = await client.request('/login', {
     method: 'POST',
-    form: { password: 'testpassword123', next: '/' }
+    form: { auth_csrf: oldPasswordCsrf, password: 'testpassword123', next: '/' }
   });
   assert.equal(oldPassword.status, 401);
 
+  const newPasswordCsrf = await getPreauthToken(client, '/login');
   const newPassword = await client.request('/login', {
     method: 'POST',
-    form: { password: 'changedpassword123', next: '/' }
+    form: { auth_csrf: newPasswordCsrf, password: 'changedpassword123', next: '/' }
   });
   assert.equal(newPassword.status, 302);
 });

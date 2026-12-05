@@ -16,6 +16,7 @@
   <% } %>
 
   <form method="post" action="/login" class="auth-form" autocomplete="off">
+    <input type="hidden" name="auth_csrf" value="<%= authCsrf %>">
     <input type="hidden" name="username" value="owner" autocomplete="username">
     <input type="hidden" name="next" value="<%= next || '/' %>">
     <div class="field">
