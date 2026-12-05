@@ -67,8 +67,10 @@ at your real ledger.
 Trackpocket is designed for the Homedroid Android home server. Homedroid has no Docker
 daemon and runs deployments from Git with `$PORT` supplied by the phone.
 
-1. Push this repository to GitHub (private is fine).
-2. In Homedroid, open **Deployments → New** and use:
+1. Push this repository to GitHub. This repository is already at
+   <https://github.com/Nataho/trackpocket> and is private.
+2. In Homedroid, open **Deployments → New**. If the repository is private, give Homedroid a
+   read-only GitHub token (or an HTTPS clone URL containing it). Use:
 
 | Setting | Value |
 |---|---|
