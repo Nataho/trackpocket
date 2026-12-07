@@ -142,6 +142,8 @@ function initChart(root) {
   }
 
   function render() {
+    tooltip.hidden = true;
+    state.hoverIndex = null;
     const width = Math.max(280, Math.round(wrap.clientWidth));
     const height = Math.max(180, Math.round(wrap.clientHeight));
     const compact = width < 520;
