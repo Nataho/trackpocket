@@ -3,6 +3,7 @@ import { formatMonth, currentMonthIso } from '../dates.js';
 import { listAccounts } from '../services/accounts.js';
 import { getLoanSummary } from '../services/loans.js';
 import { monthSummary, recentRecords } from '../services/records.js';
+import { getBalanceHistory } from '../services/balance-history.js';
 
 export function dashboardRouter({ db }) {
   const router = Router();
@@ -13,6 +14,7 @@ export function dashboardRouter({ db }) {
     const loans = getLoanSummary(db);
     const monthly = monthSummary(db);
     const recent = recentRecords(db, 5);
+    const history = getBalanceHistory(db, { days: 365 });
     const month = currentMonthIso();
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -26,6 +28,7 @@ export function dashboardRouter({ db }) {
       loans,
       monthly,
       recent,
+      history,
       monthLabel: formatMonth(month),
       greeting
     });

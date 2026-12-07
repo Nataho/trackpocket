@@ -81,6 +81,28 @@
   </article>
 </section>
 
+<section class="panel chart-panel" data-balance-chart>
+  <div class="panel-head chart-panel-head">
+    <div>
+      <p class="eyebrow">The whole pocket</p>
+      <h2>Balance over time</h2>
+      <p>Total and every active bank, cash wallet, and e-wallet in one chart.</p>
+    </div>
+    <div class="chart-ranges" role="group" aria-label="Chart range">
+      <button type="button" class="chart-range is-active" data-chart-range="30">30D</button>
+      <button type="button" class="chart-range" data-chart-range="90">90D</button>
+      <button type="button" class="chart-range" data-chart-range="365">1Y</button>
+    </div>
+  </div>
+  <div class="chart-legend" data-chart-legend aria-label="Chart series"></div>
+  <div class="chart-wrap">
+    <svg class="chart-svg" data-chart-svg role="img" aria-label="Balance history line chart"></svg>
+    <div class="chart-tooltip" data-chart-tooltip hidden></div>
+  </div>
+  <p class="chart-hint">Hover or tap the chart to inspect a day. Use the legend to hide a wallet line.</p>
+  <template id="balance-history-data"><%= JSON.stringify(history) %></template>
+</section>
+
 <div class="dashboard-grid">
   <section class="panel recent-panel">
     <div class="panel-head">

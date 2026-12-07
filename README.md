@@ -14,6 +14,8 @@ included.
 
 - **Dashboard** — total balance, per-wallet balances, monthly money in/out, net worth,
   five recent records, and loan totals.
+- **Balance history** — one line chart with the total and every active bank, cash wallet,
+  and e-wallet, with 30-day, 90-day, and 1-year ranges plus a hover/tap inspector.
 - **Records** — expense, income, and wallet transfers with title, description, date,
   wallet, category, and up to 5 photos (5 MB each).
 - **Photos** — compressed in the browser before upload, served only to a signed-in session.
@@ -204,8 +206,8 @@ npm test
 ```
 
 The suite covers money parsing, theme contrast, the complete first-run flow, wallets,
-records, transfers, photo uploads, loan repayments, CSRF rejection, theme saving,
-backup ZIP generation, login/logout, and every main page render.
+records, transfers, photo uploads, loan repayments, balance-history math, CSRF rejection,
+theme saving, backup ZIP generation, login/logout, and every main page render.
 
 Browser-based visual checks were used during development and are not part of the app
 runtime.
@@ -228,6 +230,7 @@ server/
     settings.js
   services/
     accounts.js
+    balance-history.js
     categories.js
     loans.js
     photos.js
@@ -236,7 +239,7 @@ server/
     backup.js
 shared/theme.js      three-colour engine shared by server and browser
 views/               EJS pages and partials
-public/              CSS, small JS module, icons, manifest
+public/              CSS, app JS, chart JS, icons, manifest
 scripts/
   reset-password.js
   seed-demo.js

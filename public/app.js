@@ -1,4 +1,5 @@
 import { buildTheme, tokensToStyleObject } from '/shared/theme.js';
+import { initBalanceCharts } from '/chart.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -597,3 +598,7 @@ $('[data-lightbox-close]')?.addEventListener('click', closeLightbox);
 lightbox?.addEventListener('click', (event) => {
   if (event.target === lightbox) closeLightbox();
 });
+
+/* ---------- Balance chart ---------- */
+
+initBalanceCharts();

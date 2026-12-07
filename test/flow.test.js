@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createTestServer, getPreauthToken, setupTestUser } from './helpers.js';
 import { todayIso } from '../server/dates.js';
-import { getAccountWithBalance } from '../server/services/accounts.js';
+import { getAccountWithBalance, listAccounts } from '../server/services/accounts.js';
+import { getBalanceHistory } from '../server/services/balance-history.js';
 import { getLoan, getLoanSummary } from '../server/services/loans.js';
 
 const TINY_PNG = Buffer.from(
@@ -18,7 +19,10 @@ test('Trackpocket core flow', async (t) => {
   const { client, csrf } = await setupTestUser(server);
   const page = await client.get('/');
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Your ledger is ready/);
+  const dashboardHtml = await page.text();
+  assert.match(dashboardHtml, /Your ledger is ready/);
+  assert.match(dashboardHtml, /data-balance-chart/);
+  assert.match(dashboardHtml, /balance-history-data/);
 
   const accounts = server.db
     .prepare('SELECT * FROM accounts ORDER BY id')
@@ -80,6 +84,19 @@ test('Trackpocket core flow', async (t) => {
   assert.equal(transfer.response.status, 201);
   assert.equal(getAccountWithBalance(server.db, bank.id).balance_cents, 77655);
   assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, 10000);
+
+  const history = getBalanceHistory(server.db, { days: 365 });
+  assert.equal(history.dates.length, 365);
+  assert.equal(history.series.length, 2);
+  const currentTotal = listAccounts(server.db).reduce(
+    (sum, account) => sum + Number(account.balance_cents),
+    0
+  );
+  assert.equal(history.total.values.at(-1), currentTotal);
+  const bankSeries = history.series.find((account) => account.id === bank.id);
+  assert.equal(bankSeries.values.at(-1), 77655);
+  const cashSeries = history.series.find((account) => account.id === cash.id);
+  assert.equal(cashSeries.values.at(-1), 10000);
 
   const detail = await client.get(`/records/${expense.payload.id}`);
   assert.equal(detail.status, 200);
