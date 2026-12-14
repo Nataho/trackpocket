@@ -18,7 +18,8 @@ included.
   and e-wallet, with 30-day, 90-day, and 1-year ranges plus a hover/tap inspector.
 - **Records** — expense, income, and wallet transfers with title, description, date,
   wallet, category, and up to 5 photos (5 MB each).
-- **Photos** — compressed in the browser before upload, served only to a signed-in session.
+- **Photos** — choose files or paste a screenshot with Ctrl+V, compressed in the browser
+  before upload, and served only to a signed-in session.
 - **Wallets** — bank, cash, and e-wallet accounts with opening balances and archiving.
 - **Loans** — "they owe me" and "I owe them", partial payments, due dates, and automatic
   linked cash records so balances stay honest.

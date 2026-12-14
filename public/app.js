@@ -123,6 +123,20 @@ $$('[data-toggle-password]').forEach((button) => {
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const MAX_DIMENSION = 1800;
 
+function clipboardImageFiles(event) {
+  const items = event.clipboardData?.items;
+  if (!items) return [];
+  const files = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (item.kind === 'file' && /^image\//i.test(item.type)) {
+      const file = item.getAsFile();
+      if (file) files.push(file);
+    }
+  }
+  return files;
+}
+
 function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -325,7 +339,37 @@ if (recordForm) {
       previewGrid.append(wrapper);
     });
     if (photoCount) photoCount.textContent = `${selectedPhotos.length} / ${maxPhotos}`;
+  }
+
+  function addPhotoFiles(incoming) {
     if (photoError) photoError.hidden = true;
+    let added = 0;
+    let message = '';
+    for (const file of incoming) {
+      if (selectedPhotos.length >= maxPhotos) {
+        message = `You can add up to ${maxPhotos} photos.`;
+        break;
+      }
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        message = 'Use JPEG, PNG, or WebP photos.';
+        continue;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        message = 'Each photo must be under 5 MB.';
+        continue;
+      }
+      selectedPhotos.push({ file, preview: URL.createObjectURL(file) });
+      added += 1;
+    }
+    renderPhotoPreviews();
+    if (message && photoError) {
+      photoError.textContent = message;
+      photoError.hidden = false;
+    }
+    if (added) {
+      showToast(`${added} photo${added === 1 ? '' : 's'} added.`);
+    }
+    return added;
   }
 
   photoDrop?.addEventListener('click', (event) => {
@@ -335,33 +379,17 @@ if (recordForm) {
 
   photoInput?.addEventListener('change', () => {
     const incoming = [...(photoInput.files || [])];
-    if (photoError) photoError.hidden = true;
-    for (const file of incoming) {
-      if (selectedPhotos.length >= maxPhotos) {
-        if (photoError) {
-          photoError.textContent = `You can add up to ${maxPhotos} photos.`;
-          photoError.hidden = false;
-        }
-        break;
-      }
-      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
-        if (photoError) {
-          photoError.textContent = 'Use JPEG, PNG, or WebP photos.';
-          photoError.hidden = false;
-        }
-        continue;
-      }
-      if (file.size > MAX_UPLOAD_BYTES) {
-        if (photoError) {
-          photoError.textContent = 'Each photo must be under 5 MB.';
-          photoError.hidden = false;
-        }
-        continue;
-      }
-      selectedPhotos.push({ file, preview: URL.createObjectURL(file) });
-    }
     photoInput.value = '';
-    renderPhotoPreviews();
+    if (!incoming.length) return;
+    addPhotoFiles(incoming);
+  });
+
+  document.addEventListener('paste', (event) => {
+    if (!photoInput) return;
+    const files = clipboardImageFiles(event);
+    if (!files.length) return;
+    event.preventDefault();
+    addPhotoFiles(files);
   });
 
   recordForm.addEventListener('submit', async (event) => {
@@ -423,36 +451,75 @@ if (photoForm) {
   const choose = $('[data-photo-choose]', photoForm);
   const errorBox = $('[data-photo-error]', photoForm);
   const remaining = Number(photoForm.dataset.remaining || 5);
+  const originalButtonHtml = choose?.innerHTML || 'Add photos';
+  let uploading = false;
 
   choose?.addEventListener('click', () => input?.click());
 
-  input?.addEventListener('change', async () => {
-    const files = [...(input.files || [])].slice(0, Math.max(1, remaining));
-    input.value = '';
-    if (!files.length) return;
+  async function uploadPhotoFiles(files) {
+    if (uploading || !files.length) return;
+    let incoming = [...files];
+    if (incoming.length > remaining) {
+      incoming = incoming.slice(0, remaining);
+      if (errorBox) {
+        errorBox.textContent = `You can add ${remaining} more photo${remaining === 1 ? '' : 's'}.`;
+        errorBox.hidden = false;
+      }
+    }
+    if (!incoming.length) return;
+
+    uploading = true;
     if (errorBox) errorBox.hidden = true;
     choose.disabled = true;
     choose.textContent = 'Uploading…';
 
     try {
       const compressed = [];
-      for (const file of files) {
+      for (const file of incoming) {
         if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
           throw new Error('Use JPEG, PNG, or WebP photos.');
+        }
+        if (file.size > MAX_UPLOAD_BYTES) {
+          throw new Error('Each photo must be under 5 MB.');
         }
         compressed.push(await compressImage(file));
       }
       const failures = await uploadPhotos(photoForm.dataset.recordId, compressed);
       if (failures) throw new Error('Some photos could not be uploaded.');
+      try {
+        sessionStorage.setItem(
+          'tp_flash',
+          JSON.stringify({
+            type: 'success',
+            message: `${incoming.length} photo${incoming.length === 1 ? '' : 's'} added.`
+          })
+        );
+      } catch {
+        // Storage may be unavailable.
+      }
       window.location.reload();
     } catch (error) {
+      uploading = false;
       choose.disabled = false;
-      choose.innerHTML = 'Add photos';
+      choose.innerHTML = originalButtonHtml;
       if (errorBox) {
         errorBox.textContent = error.message;
         errorBox.hidden = false;
       }
     }
+  }
+
+  input?.addEventListener('change', () => {
+    const files = [...(input.files || [])];
+    input.value = '';
+    uploadPhotoFiles(files);
+  });
+
+  document.addEventListener('paste', (event) => {
+    const files = clipboardImageFiles(event);
+    if (!files.length) return;
+    event.preventDefault();
+    uploadPhotoFiles(files);
   });
 }
 
