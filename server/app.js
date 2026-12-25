@@ -60,6 +60,7 @@ import { loansRouter } from './routes/loans.js';
 import { photosRouter } from './routes/photos.js';
 import { recordsRouter } from './routes/records.js';
 import { settingsRouter } from './routes/settings.js';
+import { walletsRouter } from './routes/wallets.js';
 
 function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -251,6 +252,7 @@ export function createApp({ db, config }) {
   app.use(authRouter({ db, config, loginLimiter }));
   app.use(dashboardRouter({ db, config }));
   app.use(recordsRouter({ db, config }));
+  app.use(walletsRouter({ db }));
   app.use(loansRouter({ db, config }));
   app.use(settingsRouter({ db, config }));
   app.use(photosRouter({ db, config }));

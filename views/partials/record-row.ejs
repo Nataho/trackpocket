@@ -1,5 +1,5 @@
 <a class="record-row" href="/records/<%= record.id %>">
-  <span class="record-icon <%= record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
+  <span class="record-icon <%= record.is_adjustment ? 'is-recount' : record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
     <%- icon(recordIconName(record)) %>
   </span>
   <span class="record-main">
@@ -11,10 +11,13 @@
         </span>
       <% } %>
       <% if (record.loan_id) { %><span class="tag tag--accent">Loan</span><% } %>
+      <% if (record.is_adjustment) { %><span class="tag tag--action">Recount</span><% } %>
     </span>
     <span class="record-meta">
       <% if (record.kind === 'transfer') { %>
         <span>Transfer to <%= record.transfer_account_name %></span>
+      <% } else if (record.is_adjustment) { %>
+        <span>Balance adjustment</span>
       <% } else { %>
         <span><%= record.category_name || recordBadge(record) %></span>
       <% } %>

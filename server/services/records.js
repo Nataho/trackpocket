@@ -180,7 +180,8 @@ export function insertRecordRow(
     note = '',
     occurredOn,
     loanId = null,
-    loanRole = null
+    loanRole = null,
+    isAdjustment = false
   }
 ) {
   const stamp = nowIso();
@@ -188,8 +189,8 @@ export function insertRecordRow(
     .prepare(
       `INSERT INTO records
         (kind, amount_cents, account_id, transfer_account_id, category_id, title, note, occurred_on,
-         loan_id, loan_role, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         loan_id, loan_role, is_adjustment, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       kind,
@@ -202,6 +203,7 @@ export function insertRecordRow(
       occurredOn,
       loanId,
       loanRole,
+      isAdjustment ? 1 : 0,
       stamp,
       stamp
     );
@@ -218,6 +220,9 @@ export function updateRecord(db, recordId, input) {
   if (!existing) throw new ValidationError('That record does not exist.', 404);
   if (existing.loan_id) {
     throw new ValidationError('This record is linked to a loan. Edit it from the loan page.');
+  }
+  if (existing.is_adjustment) {
+    throw new ValidationError('Recount adjustments cannot be edited. Delete this record to undo it.');
   }
   validateReferences(db, input, {
     allowedArchivedAccountIds: [existing.account_id, existing.transfer_account_id].filter(Boolean)

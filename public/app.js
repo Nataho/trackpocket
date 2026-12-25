@@ -542,6 +542,91 @@ if (loanForm) {
   updateMoved();
 }
 
+/* ---------- Recount preview ---------- */
+
+const recountForm = $('[data-recount-form]');
+
+if (recountForm) {
+  const currentCents = Number(recountForm.dataset.currentCents || 0);
+  const input = $('[data-recount-actual]', recountForm);
+  const preview = $('[data-recount-preview]', recountForm);
+  const label = $('[data-recount-preview-label]', recountForm);
+  const amount = $('[data-recount-preview-amount]', recountForm);
+
+  function parseRecountAmount(value) {
+    let raw = String(value || '').trim();
+    if (!raw) return null;
+    let negative = false;
+    if (raw.startsWith('(') && raw.endsWith(')')) {
+      negative = true;
+      raw = raw.slice(1, -1).trim();
+    }
+    if (raw.startsWith('-')) {
+      negative = true;
+      raw = raw.slice(1).trim();
+    } else if (raw.startsWith('+')) {
+      raw = raw.slice(1).trim();
+    }
+    raw = raw.replace(/php/gi, '').replace(/₱/g, '').replace(/[\s\u00a0]/g, '');
+    if (!raw.includes('.') && /,\d{1,2}$/.test(raw)) raw = raw.replace(/,(\d{1,2})$/, '.$1');
+    else raw = raw.replace(/,/g, '');
+    if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
+    const [whole, fraction = ''] = raw.split('.');
+    const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+    if (!Number.isSafeInteger(cents)) return null;
+    return negative ? -cents : cents;
+  }
+
+  function formatRecountMoney(cents) {
+    const value = Number(cents) || 0;
+    const sign = value < 0 ? '−' : '';
+    return `${sign}₱${new Intl.NumberFormat('en-PH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Math.abs(value) / 100)}`;
+  }
+
+  function setRecountPreview(text, amountText, tone) {
+    if (!preview || !label || !amount) return;
+    preview.classList.remove('is-income', 'is-expense', 'is-balanced', 'is-invalid');
+    if (tone) preview.classList.add(tone);
+    label.textContent = text;
+    amount.textContent = amountText;
+  }
+
+  function updateRecountPreview() {
+    const raw = input?.value.trim() || '';
+    if (!raw) {
+      setRecountPreview('Enter the actual balance to see the adjustment.', '', 'is-invalid');
+      return;
+    }
+    const actualCents = parseRecountAmount(raw);
+    if (actualCents === null) {
+      setRecountPreview('Enter a valid actual balance with up to two decimals.', '', 'is-invalid');
+      return;
+    }
+    const difference = actualCents - currentCents;
+    if (difference === 0) {
+      setRecountPreview('Tracked balance already matches. Nothing to adjust.', formatRecountMoney(0), 'is-balanced');
+    } else if (difference > 0) {
+      setRecountPreview(
+        'This will add an income adjustment',
+        `+${formatRecountMoney(difference)}`,
+        'is-income'
+      );
+    } else {
+      setRecountPreview(
+        'This will add an expense adjustment',
+        formatRecountMoney(difference),
+        'is-expense'
+      );
+    }
+  }
+
+  input?.addEventListener('input', updateRecountPreview);
+  updateRecountPreview();
+}
+
 /* ---------- Theme editor ---------- */
 
 const themeForm = $('[data-theme-form]');

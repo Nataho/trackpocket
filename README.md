@@ -21,6 +21,8 @@ included.
 - **Photos** — choose files or paste a screenshot with Ctrl+V, compressed in the browser
   before upload, and served only to a signed-in session.
 - **Wallets** — bank, cash, and e-wallet accounts with opening balances and archiving.
+- **Recount** — set a wallet to its real, counted balance; the difference is recorded as
+  one tagged income or expense adjustment that can be deleted to undo.
 - **Loans** — "they owe me" and "I owe them", partial payments, due dates, and automatic
   linked cash records so balances stay honest.
 - **Themes** — three colours drive the whole UI. Main 60%, accent 30%, action 10%.
@@ -168,6 +170,21 @@ cd /srv/trackpocket
 TRACKPOCKET_DATA=/mnt/homedroid/trackpocket node scripts/reset-password.js "a-new-password"
 ```
 
+## Recount
+
+Tap a wallet on the dashboard to open the records that touched it, then press **Recount**.
+
+Enter the wallet’s actual balance right now. Trackpocket compares it with the tracked
+balance and, if they differ, creates one record dated today:
+
+- actual higher → income adjustment
+- actual lower → expense adjustment
+- same → no record
+
+The record is titled `Recount — <wallet>`, tagged **Recount**, counts in Money in / Money
+out, updates the balance chart, and cannot be edited. Delete it to undo the recount.
+Photos can be attached to it like any other record.
+
 ## How loans stay consistent
 
 Creating a loan can optionally create its cash movement:
@@ -207,8 +224,9 @@ npm test
 ```
 
 The suite covers money parsing, theme contrast, the complete first-run flow, wallets,
-records, transfers, photo uploads, loan repayments, balance-history math, CSRF rejection,
-theme saving, backup ZIP generation, login/logout, and every main page render.
+records, transfers, photo uploads, loan repayments, recount adjustments, balance-history
+math, CSRF rejection, theme saving, backup ZIP generation, login/logout, and every main
+page render.
 
 Browser-based visual checks were used during development and are not part of the app
 runtime.
@@ -226,6 +244,7 @@ server/
     auth.js          setup, login, logout, password change
     dashboard.js
     records.js
+    wallets.js
     loans.js
     photos.js
     settings.js
@@ -235,6 +254,7 @@ server/
     categories.js
     loans.js
     photos.js
+    recounts.js
     records.js
     settings.js
     backup.js

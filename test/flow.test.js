@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createTestServer, getPreauthToken, setupTestUser } from './helpers.js';
 import { todayIso } from '../server/dates.js';
+import { centsToInput } from '../server/money.js';
 import { getAccountWithBalance, listAccounts } from '../server/services/accounts.js';
 import { getBalanceHistory } from '../server/services/balance-history.js';
 import { getLoan, getLoanSummary } from '../server/services/loans.js';
+import { monthSummary } from '../server/services/records.js';
 
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=',
@@ -290,6 +292,111 @@ test('Trackpocket core flow', async (t) => {
     }
   });
   assert.equal(noCsrf.status, 403);
+
+  // Recount: higher balance, lower balance, no-op, edit lock, delete-to-undo.
+  const cashBefore = getAccountWithBalance(server.db, cash.id).balance_cents;
+  const summaryBefore = monthSummary(server.db);
+  const walletPage = await client.get(`/records?account=${cash.id}&month=all`);
+  assert.equal(walletPage.status, 200);
+  const walletHtml = await walletPage.text();
+  assert.match(walletHtml, /wallet-focus/);
+  assert.match(walletHtml, new RegExp(`/wallets/${cash.id}/recount`));
+  const recountPage = await client.get(`/wallets/${cash.id}/recount`);
+  assert.equal(recountPage.status, 200);
+  assert.match(await recountPage.text(), /Recount Cash/);
+
+  const targetUp = cashBefore + 25000;
+  const recountUp = await client.request(`/wallets/${cash.id}/recount`, {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      actual_balance: centsToInput(targetUp),
+      note: 'Counted cash after the weekend.'
+    }
+  });
+  assert.equal(recountUp.status, 302);
+  assert.equal(recountUp.headers.get('location'), `/records?account=${cash.id}&month=all`);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, targetUp);
+  const upAdjustment = server.db
+    .prepare('SELECT * FROM records WHERE is_adjustment = 1 ORDER BY id DESC LIMIT 1')
+    .get();
+  assert.equal(upAdjustment.kind, 'income');
+  assert.equal(upAdjustment.amount_cents, 25000);
+  assert.equal(upAdjustment.title, 'Recount — Cash');
+  assert.equal(upAdjustment.category_id, null);
+  assert.equal(upAdjustment.occurred_on, todayIso());
+  assert.match(upAdjustment.note, /Recount adjusted the balance from/);
+  assert.match(upAdjustment.note, /Counted cash after the weekend/);
+  let summaryAfter = monthSummary(server.db);
+  assert.equal(summaryAfter.incomeCents, summaryBefore.incomeCents + 25000);
+  assert.equal(summaryAfter.expenseCents, summaryBefore.expenseCents);
+
+  const adjustmentDetail = await client.get(`/records/${upAdjustment.id}`);
+  assert.equal(adjustmentDetail.status, 200);
+  const adjustmentHtml = await adjustmentDetail.text();
+  assert.match(adjustmentHtml, /Recount/);
+  assert.match(adjustmentHtml, /Delete this record to undo/);
+  assert.doesNotMatch(adjustmentHtml, /\/records\/\d+\/edit/);
+  const blockedEdit = await client.get(`/records/${upAdjustment.id}/edit`);
+  assert.equal(blockedEdit.status, 302);
+  const blockedUpdate = await client.request(`/records/${upAdjustment.id}`, {
+    method: 'POST',
+    form: {
+      _csrf: csrf,
+      kind: 'income',
+      amount: '999.00',
+      account_id: String(cash.id),
+      title: 'Hacked recount',
+      note: '',
+      occurred_on: todayIso()
+    }
+  });
+  assert.equal(blockedUpdate.status, 302);
+  assert.equal(server.db.prepare('SELECT amount_cents FROM records WHERE id = ?').get(upAdjustment.id).amount_cents, 25000);
+
+  const targetDown = targetUp - 40000;
+  const recountDown = await client.request(`/wallets/${cash.id}/recount`, {
+    method: 'POST',
+    form: { _csrf: csrf, actual_balance: centsToInput(targetDown), note: 'Two missed bills.' }
+  });
+  assert.equal(recountDown.status, 302);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, targetDown);
+  const downAdjustment = server.db
+    .prepare('SELECT * FROM records WHERE is_adjustment = 1 ORDER BY id DESC LIMIT 1')
+    .get();
+  assert.equal(downAdjustment.kind, 'expense');
+  assert.equal(downAdjustment.amount_cents, 40000);
+  summaryAfter = monthSummary(server.db);
+  assert.equal(summaryAfter.incomeCents, summaryBefore.incomeCents + 25000);
+  assert.equal(summaryAfter.expenseCents, summaryBefore.expenseCents + 40000);
+
+  const adjustmentCount = server.db.prepare('SELECT COUNT(*) AS n FROM records WHERE is_adjustment = 1').get().n;
+  const recountSame = await client.request(`/wallets/${cash.id}/recount`, {
+    method: 'POST',
+    form: { _csrf: csrf, actual_balance: centsToInput(targetDown), note: '' }
+  });
+  assert.equal(recountSame.status, 302);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, targetDown);
+  assert.equal(
+    server.db.prepare('SELECT COUNT(*) AS n FROM records WHERE is_adjustment = 1').get().n,
+    adjustmentCount
+  );
+
+  const deleteDown = await client.request(`/records/${downAdjustment.id}/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(deleteDown.status, 302);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, targetUp);
+  const deleteUp = await client.request(`/records/${upAdjustment.id}/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(deleteUp.status, 302);
+  assert.equal(getAccountWithBalance(server.db, cash.id).balance_cents, cashBefore);
+  const summaryRestored = monthSummary(server.db);
+  assert.equal(summaryRestored.incomeCents, summaryBefore.incomeCents);
+  assert.equal(summaryRestored.expenseCents, summaryBefore.expenseCents);
 
   const themeSave = await client.request('/settings/appearance', {
     method: 'POST',

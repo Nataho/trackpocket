@@ -909,6 +909,11 @@ pre {
   color: var(--action-ink);
 }
 
+.record-icon.is-recount {
+  background: var(--action-soft);
+  color: var(--action-ink);
+}
+
 .record-icon--lg {
   width: 54px;
   height: 54px;
@@ -1485,6 +1490,74 @@ pre {
   text-underline-offset: 3px;
 }
 
+.wallet-focus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 13px;
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface) 62%);
+}
+
+.wallet-focus-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.wallet-focus-main .wallet-row-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.wallet-focus-main .wallet-row-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.wallet-focus h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+
+.wallet-focus-sub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.wallet-focus-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.wallet-focus-balance strong {
+  font-size: 20px;
+  font-weight: 740;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wallet-focus .btn {
+  flex: 0 0 auto;
+}
+
 .list-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2056,6 +2129,124 @@ input[readonly] {
 
 .money-input input:focus {
   box-shadow: none;
+}
+
+.money-input--lg {
+  border-radius: 15px;
+}
+
+.money-input--lg .money-prefix {
+  padding-left: 17px;
+  color: var(--accent-ink);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.money-input--lg input {
+  min-height: 58px;
+  padding-left: 6px;
+  font-size: 32px;
+  font-weight: 740;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recount */
+
+.recount-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  max-width: 760px;
+}
+
+.recount-form .form-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.recount-wallet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.recount-wallet .wallet-row-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.recount-wallet .wallet-row-icon .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.recount-current {
+  margin-top: 2px;
+  font-size: clamp(30px, 4vw, 38px);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.recount-actual-field {
+  margin-top: 0;
+}
+
+.recount-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.recount-preview strong {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.recount-preview strong:empty {
+  display: none;
+}
+
+.recount-preview.is-income,
+.recount-preview.is-balanced {
+  border-color: var(--accent-dim);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.recount-preview.is-income strong,
+.recount-preview.is-balanced strong {
+  color: var(--accent-ink);
+}
+
+.recount-preview.is-expense {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.recount-preview.is-invalid {
+  color: var(--muted);
 }
 
 /* Form actions */
@@ -4654,6 +4845,24 @@ a.loan-summary-card:hover {
 
   .loan-hero-progress {
     width: 100%;
+  }
+
+  .wallet-focus {
+    flex-wrap: wrap;
+    padding: 15px;
+  }
+
+  .wallet-focus-main {
+    flex: 1 1 100%;
+  }
+
+  .wallet-focus-balance {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .recount-preview {
+    align-items: flex-start;
   }
 
   .chart-wrap {

@@ -26,6 +26,7 @@ export function recordDirection(kind) {
 }
 
 export function recordIconName(record) {
+  if (record.is_adjustment) return 'scale';
   if (record.loan_id) return 'coins';
   if (record.kind === 'transfer') return 'arrow-left-right';
   if (record.category_icon) return record.category_icon;
@@ -37,6 +38,7 @@ export function recordAmount(record) {
 }
 
 export function recordBadge(record) {
+  if (record.is_adjustment) return 'Recount';
   if (record.kind === 'income') return 'Income';
   if (record.kind === 'expense') return 'Expense';
   return 'Transfer';

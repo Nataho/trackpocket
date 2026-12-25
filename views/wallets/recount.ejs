@@ -1,0 +1,76 @@
+<%- include('../partials/app-head', { pageTitle: `Recount ${wallet.name}`, active: 'records' }) %>
+
+<div class="page-head page-head--form">
+  <div>
+    <a class="back-link" href="/records?account=<%= wallet.id %>&month=all">
+      <%- icon('arrow-left') %> Back to <%= wallet.name %>
+    </a>
+    <p class="eyebrow">Recount</p>
+    <h1>Recount <%= wallet.name %></h1>
+    <p class="page-sub">Set this wallet to what it actually has right now. The difference becomes one adjustment record.</p>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert--error" role="alert">
+    <%- icon('alert') %><span><%= error %></span>
+  </div>
+<% } %>
+
+<form method="post" action="/wallets/<%= wallet.id %>/recount" class="recount-form"
+      data-recount-form data-current-cents="<%= wallet.balance_cents %>">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <section class="panel form-panel">
+    <div class="recount-wallet">
+      <span class="wallet-row-icon"><%- icon(accountIcon(wallet.kind)) %></span>
+      <div>
+        <span class="stat-label">Tracked balance</span>
+        <div class="recount-current <%= Number(wallet.balance_cents) < 0 ? 'is-negative' : '' %>">
+          <%= formatCents(wallet.balance_cents) %>
+        </div>
+        <p class="wallet-focus-sub"><%= accountLabel(wallet.kind) %> · what Trackpocket currently says</p>
+      </div>
+    </div>
+
+    <div class="field recount-actual-field">
+      <label for="actual_balance">Actual balance right now</label>
+      <div class="money-input money-input--lg">
+        <span class="money-prefix">₱</span>
+        <input id="actual_balance" name="actual_balance" type="text" inputmode="decimal"
+               autocomplete="off" value="<%= values.actual %>" placeholder="0.00" required autofocus
+               data-recount-actual>
+      </div>
+      <p class="field-hint">Enter what the bank app, e-wallet, or cash in hand shows today. Negative amounts are allowed for overdrawn accounts.</p>
+    </div>
+
+    <div class="recount-preview" data-recount-preview>
+      <span data-recount-preview-label>Enter the actual balance to see the adjustment.</span>
+      <strong data-recount-preview-amount></strong>
+    </div>
+
+    <div class="field">
+      <label for="note">Note <span class="label-hint">optional</span></label>
+      <textarea id="note" name="note" rows="3" maxlength="500"
+                placeholder="e.g. Forgot to record last week’s spending."><%= values.note %></textarea>
+    </div>
+  </section>
+
+  <div class="alert alert--info">
+    <%- icon('info') %>
+    <span>
+      Recount creates one income or expense record for the difference, dated
+      <%= formatDate(todayIso()) %>. It counts in Money in or Money out and updates the balance chart.
+      Delete that record later to undo it.
+    </span>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/records?account=<%= wallet.id %>&month=all">Cancel</a>
+    <button class="btn btn-primary btn-lg" type="submit">
+      <%- icon('check') %> Save recount
+    </button>
+  </div>
+</form>
+
+<%- include('../partials/app-foot') %>

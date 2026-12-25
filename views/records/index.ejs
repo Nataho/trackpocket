@@ -11,6 +11,33 @@
   </div>
 </div>
 
+<% if (selectedAccount) { %>
+  <section class="wallet-focus">
+    <div class="wallet-focus-main">
+      <span class="wallet-row-icon"><%- icon(accountIcon(selectedAccount.kind)) %></span>
+      <div>
+        <p class="eyebrow">Wallet</p>
+        <h2>
+          <%= selectedAccount.name %>
+          <% if (selectedAccount.archived) { %><span class="tag">Archived</span><% } %>
+        </h2>
+        <p class="wallet-focus-sub">
+          <%= accountLabel(selectedAccount.kind) %> · <%= selectedAccount.record_count %> record<%= Number(selectedAccount.record_count) === 1 ? '' : 's' %>
+        </p>
+      </div>
+    </div>
+    <div class="wallet-focus-balance">
+      <span class="detail-label">Current balance</span>
+      <strong class="<%= Number(selectedAccount.balance_cents) < 0 ? 'is-negative' : '' %>"><%= formatCents(selectedAccount.balance_cents) %></strong>
+    </div>
+    <% if (!selectedAccount.archived) { %>
+      <a class="btn btn-primary" href="/wallets/<%= selectedAccount.id %>/recount" title="Set to actual balance">
+        <%- icon('scale') %> Recount
+      </a>
+    <% } %>
+  </section>
+<% } %>
+
 <section class="panel filter-panel">
   <form method="get" action="/records" class="filter-form">
     <div class="filter-search">

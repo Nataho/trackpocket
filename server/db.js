@@ -111,6 +111,14 @@ const MIGRATIONS = [
         CREATE INDEX idx_record_photos_record ON record_photos(record_id);
       `);
     }
+  },
+  {
+    version: 2,
+    up(db) {
+      db.exec(`
+        ALTER TABLE records ADD COLUMN is_adjustment INTEGER NOT NULL DEFAULT 0;
+      `);
+    }
   }
 ];
 

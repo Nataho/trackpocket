@@ -6,7 +6,7 @@
       <%- icon('arrow-left') %> All records
     </a>
     <div class="record-heading">
-      <span class="record-icon record-icon--lg <%= record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
+      <span class="record-icon record-icon--lg <%= record.is_adjustment ? 'is-recount' : record.kind === 'transfer' ? 'is-transfer' : record.loan_id ? 'is-loan' : record.kind === 'income' ? 'is-income' : 'is-expense' %>">
         <%- icon(recordIconName(record)) %>
       </span>
       <div>
@@ -21,13 +21,17 @@
     </div>
   </div>
   <div class="page-actions">
-    <% if (!record.loan_id) { %>
-      <a class="btn btn-secondary" href="/records/<%= record.id %>/edit">
-        <%- icon('pencil') %> Edit
-      </a>
-    <% } else { %>
+    <% if (record.loan_id) { %>
       <a class="btn btn-secondary" href="/loans/<%= record.loan_id %>">
         <%- icon('coins') %> Open loan
+      </a>
+    <% } else if (record.is_adjustment) { %>
+      <a class="btn btn-secondary" href="/records?account=<%= record.account_id %>&month=all">
+        <%- icon('wallet') %> View wallet
+      </a>
+    <% } else { %>
+      <a class="btn btn-secondary" href="/records/<%= record.id %>/edit">
+        <%- icon('pencil') %> Edit
       </a>
     <% } %>
   </div>
@@ -96,6 +100,16 @@
         <span>
           This cash movement belongs to the loan with <strong><%= record.loan_person %></strong>.
           <a href="/loans/<%= record.loan_id %>">Edit the amount or date from the loan page</a>.
+          Photos can still be added here.
+        </span>
+      </div>
+    <% } %>
+
+    <% if (record.is_adjustment) { %>
+      <div class="alert alert--info alert--inline">
+        <%- icon('scale') %>
+        <span>
+          This is a recount adjustment. Delete this record to undo the balance change.
           Photos can still be added here.
         </span>
       </div>

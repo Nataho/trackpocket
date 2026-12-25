@@ -145,8 +145,12 @@ export function recordsRouter({ db, config }) {
       ...filters,
       pageSize: config.pageSize
     });
+    const accounts = listAccounts(db, { includeArchived: true });
+    const selectedAccount = filters.accountId
+      ? accounts.find((account) => account.id === filters.accountId) || null
+      : null;
     res.render('records/index', {
-      pageTitle: 'Records',
+      pageTitle: selectedAccount ? `${selectedAccount.name} records` : 'Records',
       active: 'records',
       records: data.rows,
       total: data.total,
@@ -155,7 +159,8 @@ export function recordsRouter({ db, config }) {
       summary: data.summary,
       filters,
       queryFilters,
-      accounts: listAccounts(db, { includeArchived: true }),
+      selectedAccount,
+      accounts,
       categories: listCategories(db, { includeArchived: true })
     });
   });
@@ -220,6 +225,10 @@ export function recordsRouter({ db, config }) {
       setFlash(res, 'This record belongs to a loan. Edit it from the loan page.', 'error');
       return res.redirect(`/records/${record.id}`);
     }
+    if (record.is_adjustment) {
+      setFlash(res, 'Recount adjustments cannot be edited. Delete the record to undo it.', 'error');
+      return res.redirect(`/records/${record.id}`);
+    }
     res.render('records/form', {
       pageTitle: 'Edit record',
       active: 'records',
@@ -239,6 +248,10 @@ export function recordsRouter({ db, config }) {
     if (!existing) return next(new ValidationError('That record does not exist.', 404));
     if (existing.loan_id) {
       setFlash(res, 'This record belongs to a loan. Edit it from the loan page.', 'error');
+      return res.redirect(`/records/${recordId}`);
+    }
+    if (existing.is_adjustment) {
+      setFlash(res, 'Recount adjustments cannot be edited. Delete the record to undo it.', 'error');
       return res.redirect(`/records/${recordId}`);
     }
     try {
