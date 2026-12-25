@@ -20,6 +20,9 @@ test('default theme keeps the emerald trio and readable tokens', () => {
   assert.ok(contrastRatio(theme.tokens.text, theme.tokens.bg) > 7);
   assert.ok(contrastRatio(theme.tokens.accentInk, theme.tokens.bg) >= 4.5);
   assert.match(theme.css, /--bg:#1b1e1d/);
+  assert.match(theme.css, /--surface-2:#/);
+  assert.match(theme.css, /--surface-3:#/);
+  assert.doesNotMatch(theme.css, /--surface2/);
   assert.equal(themeWarnings({ main: theme.main, accent: theme.accent, action: theme.action }).length, 0);
 });
 

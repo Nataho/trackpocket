@@ -94,12 +94,58 @@
       <button type="button" class="chart-range" data-chart-range="365">1Y</button>
     </div>
   </div>
-  <div class="chart-legend" data-chart-legend aria-label="Chart series"></div>
-  <div class="chart-wrap">
-    <svg class="chart-svg" data-chart-svg role="img" aria-label="Balance history line chart"></svg>
-    <div class="chart-tooltip" data-chart-tooltip hidden></div>
+  <div class="chart-calendar-layout">
+    <div class="chart-main">
+      <div class="chart-legend" data-chart-legend aria-label="Chart series"></div>
+      <div class="chart-window-row">
+        <span class="chart-window" data-chart-window></span>
+        <button type="button" class="chart-today" data-chart-today hidden>Back to today</button>
+      </div>
+      <div class="chart-wrap">
+        <svg class="chart-svg" data-chart-svg role="img" aria-label="Balance history line chart"></svg>
+        <div class="chart-tooltip" data-chart-tooltip hidden></div>
+      </div>
+      <p class="chart-hint">Hover or tap the chart to inspect a day. Pick a date in the calendar to move the window.</p>
+    </div>
+
+    <div class="calendar-side">
+      <div class="calendar-head">
+        <h3>Daily activity</h3>
+        <p>Last 365 days · scroll for older · click a day to move the graph</p>
+      </div>
+      <div class="calendar-scroll" data-calendar-scroll>
+        <div class="calendar" data-calendar>
+          <div class="calendar-months" data-calendar-months aria-hidden="true"></div>
+          <div class="calendar-body">
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+            </div>
+            <div class="calendar-grid" data-calendar-grid role="group" aria-label="Daily activity calendar"></div>
+          </div>
+          <div class="calendar-scale" aria-hidden="true">
+            <span>Less</span>
+            <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i>
+            <span>More</span>
+          </div>
+        </div>
+      </div>
+      <div class="calendar-tooltip" data-calendar-tooltip hidden></div>
+      <div class="calendar-summary">
+        <div>
+          <span class="stat-label">Selected day</span>
+          <strong data-calendar-selected>—</strong>
+        </div>
+        <div>
+          <span class="stat-label">Records</span>
+          <strong data-calendar-records>—</strong>
+        </div>
+        <div>
+          <span class="stat-label">Net change</span>
+          <strong data-calendar-net>—</strong>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="chart-hint">Hover or tap the chart to inspect a day. Use the legend to hide a wallet line.</p>
   <template id="balance-history-data"><%= JSON.stringify(history) %></template>
 </section>
 

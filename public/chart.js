@@ -10,6 +10,7 @@ const EXTRA_COLORS = [
   '#94a3b8'
 ];
 const RANGES = [30, 90, 365];
+const CALENDAR_WEEKS = 53;
 
 function svgNode(name, attributes = {}, parent = null) {
   const node = document.createElementNS(SVG_NS, name);
@@ -21,6 +22,14 @@ function svgNode(name, attributes = {}, parent = null) {
 function parseIsoDate(iso) {
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day, 12);
+}
+
+function isoDate(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')
+  ].join('-');
 }
 
 function fullDate(iso) {
@@ -37,6 +46,20 @@ function shortDate(iso, compact = false) {
   );
 }
 
+function windowLabel(startIso, endIso) {
+  const start = parseIsoDate(startIso);
+  const end = parseIsoDate(endIso);
+  const startOptions = { month: 'short', day: 'numeric' };
+  if (start.getFullYear() !== end.getFullYear()) startOptions.year = 'numeric';
+  const left = new Intl.DateTimeFormat('en-PH', startOptions).format(start);
+  const right = new Intl.DateTimeFormat('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  }).format(end);
+  return left === right ? right : `${left} – ${right}`;
+}
+
 function money(cents) {
   const value = Number(cents) || 0;
   const sign = value < 0 ? '−' : '';
@@ -46,6 +69,11 @@ function money(cents) {
   }).format(Math.abs(value) / 100)}`;
 }
 
+function signedMoney(cents) {
+  const value = Number(cents) || 0;
+  return value > 0 ? `+${money(value)}` : money(value);
+}
+
 function compactMoney(cents) {
   const value = Number(cents) || 0;
   const sign = value < 0 ? '−' : '';
@@ -53,6 +81,14 @@ function compactMoney(cents) {
   if (abs >= 1_000_000) return `${sign}₱${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}m`;
   if (abs >= 1_000) return `${sign}₱${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}k`;
   return `${sign}₱${abs.toFixed(0)}`;
+}
+
+function levelFor(count) {
+  if (!count) return 0;
+  if (count === 1) return 1;
+  if (count === 2) return 2;
+  if (count <= 4) return 3;
+  return 4;
 }
 
 function readSavedRange() {
@@ -79,6 +115,15 @@ function initChart(root) {
   const tooltip = root.querySelector('[data-chart-tooltip]');
   const legend = root.querySelector('[data-chart-legend]');
   const rangeButtons = [...root.querySelectorAll('[data-chart-range]')];
+  const windowLabelEl = root.querySelector('[data-chart-window]');
+  const todayButton = root.querySelector('[data-chart-today]');
+  const calGrid = root.querySelector('[data-calendar-grid]');
+  const calMonths = root.querySelector('[data-calendar-months]');
+  const calTooltip = root.querySelector('[data-calendar-tooltip]');
+  const calScroll = root.querySelector('[data-calendar-scroll]');
+  const calSelected = root.querySelector('[data-calendar-selected]');
+  const calRecords = root.querySelector('[data-calendar-records]');
+  const calNet = root.querySelector('[data-calendar-net]');
   if (!template || !wrap || !svg || !tooltip || !legend || !rangeButtons.length) return;
 
   let data;
@@ -89,10 +134,15 @@ function initChart(root) {
   }
   if (!data?.dates?.length) return;
 
+  const dates = data.dates;
+  const dateIndex = new Map(dates.map((date, index) => [date, index]));
+  const today = dates[dates.length - 1];
+
   const styles = getComputedStyle(document.documentElement);
   const cssVar = (name) => styles.getPropertyValue(name).trim() || '#888888';
   const totalColor = cssVar('--text');
-  const palette = [cssVar('--accent'), cssVar('--action'), ...EXTRA_COLORS];
+  const accent = cssVar('--accent');
+  const palette = [accent, cssVar('--action'), ...EXTRA_COLORS];
   const series = (data.series || []).map((account, index) => ({
     ...account,
     color: palette[index % palette.length],
@@ -100,8 +150,15 @@ function initChart(root) {
   }));
   const state = {
     range: readSavedRange(),
+    anchor: today,
     hoverIndex: null
   };
+  const calButtons = new Map();
+
+  function anchorIndex() {
+    const index = dateIndex.get(state.anchor);
+    return index === undefined ? dates.length - 1 : index;
+  }
 
   function updateRangeButtons() {
     for (const button of rangeButtons) {
@@ -141,19 +198,184 @@ function initChart(root) {
     }
   }
 
+  /* ---------- Activity calendar ---------- */
+
+  function hideCalendarTooltip() {
+    if (calTooltip) calTooltip.hidden = true;
+  }
+
+  function showCalendarTooltip(button, iso, count) {
+    if (!calTooltip) return;
+    const index = dateIndex.get(iso);
+    const net =
+      index !== undefined
+        ? Number(data.total.values[index]) - (index > 0 ? Number(data.total.values[index - 1]) : 0)
+        : 0;
+    calTooltip.replaceChildren();
+    const strong = document.createElement('strong');
+    strong.textContent = fullDate(iso);
+    const span = document.createElement('span');
+    span.textContent = count
+      ? `${count} record${count === 1 ? '' : 's'} · net ${signedMoney(net)}`
+      : 'No records';
+    calTooltip.append(strong, span);
+    calTooltip.hidden = false;
+
+    const side = calTooltip.parentElement;
+    if (!side) return;
+    const sideRect = side.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const tipWidth = calTooltip.offsetWidth || 150;
+    let left = buttonRect.left - sideRect.left + buttonRect.width / 2;
+    left = Math.max(tipWidth / 2 + 2, Math.min(left, sideRect.width - tipWidth / 2 - 2));
+    const top = Math.max(22, buttonRect.top - sideRect.top - 4);
+    calTooltip.style.left = `${left}px`;
+    calTooltip.style.top = `${top}px`;
+  }
+
+  function handleCalendarKey(event, iso) {
+    const steps = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+    const delta = steps[event.key];
+    if (!delta) return;
+    const index = dateIndex.get(iso);
+    const target = index === undefined ? null : dates[index + delta];
+    const targetButton = target ? calButtons.get(target) : null;
+    if (!targetButton) return;
+    event.preventDefault();
+    setAnchor(target);
+    targetButton.focus();
+  }
+
+  function buildCalendar() {
+    if (!calGrid || !calMonths) return;
+    const endDate = parseIsoDate(today);
+    const gridEnd = new Date(
+      endDate.getFullYear(),
+      endDate.getMonth(),
+      endDate.getDate() + (6 - endDate.getDay()),
+      12
+    );
+    const gridStart = new Date(
+      gridEnd.getFullYear(),
+      gridEnd.getMonth(),
+      gridEnd.getDate() - (CALENDAR_WEEKS - 1) * 7,
+      12
+    );
+    const monthFormatter = new Intl.DateTimeFormat('en-PH', { month: 'short' });
+    let lastMonth = -1;
+
+    for (let week = 0; week < CALENDAR_WEEKS; week += 1) {
+      const weekStart = new Date(
+        gridStart.getFullYear(),
+        gridStart.getMonth(),
+        gridStart.getDate() + week * 7,
+        12
+      );
+      const monthSpan = document.createElement('span');
+      monthSpan.className = 'calendar-month';
+      const month = weekStart.getMonth();
+      if (month !== lastMonth) {
+        monthSpan.textContent = monthFormatter.format(weekStart);
+        lastMonth = month;
+      }
+      calMonths.append(monthSpan);
+
+      const weekEl = document.createElement('div');
+      weekEl.className = 'calendar-week';
+      for (let row = 0; row < 7; row += 1) {
+        const cellDate = new Date(
+          gridStart.getFullYear(),
+          gridStart.getMonth(),
+          gridStart.getDate() + week * 7 + row,
+          12
+        );
+        const iso = isoDate(cellDate);
+        const future = iso > today;
+        const index = dateIndex.get(iso);
+        const count = index !== undefined ? Number(data.counts?.[index] || 0) : 0;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `calendar-day level-${levelFor(count)}`;
+        if (iso === today) button.classList.add('is-today');
+        button.dataset.date = iso;
+        button.tabIndex = -1;
+
+        if (future || index === undefined) {
+          button.disabled = true;
+          button.classList.add('is-future');
+          button.setAttribute('aria-label', future ? `${fullDate(iso)} (future)` : fullDate(iso));
+        } else {
+          button.setAttribute('aria-label', `${fullDate(iso)}: ${count} record${count === 1 ? '' : 's'}`);
+          button.addEventListener('click', () => setAnchor(iso));
+          button.addEventListener('mouseenter', () => showCalendarTooltip(button, iso, count));
+          button.addEventListener('mouseleave', hideCalendarTooltip);
+          button.addEventListener('focus', () => showCalendarTooltip(button, iso, count));
+          button.addEventListener('blur', hideCalendarTooltip);
+          button.addEventListener('keydown', (event) => handleCalendarKey(event, iso));
+          calButtons.set(iso, button);
+        }
+        weekEl.append(button);
+      }
+      calGrid.append(weekEl);
+    }
+
+    if (calScroll) {
+      requestAnimationFrame(() => {
+        calScroll.scrollLeft = calScroll.scrollWidth;
+      });
+      calScroll.addEventListener('scroll', hideCalendarTooltip, { passive: true });
+    }
+    window.addEventListener('scroll', hideCalendarTooltip, { passive: true });
+  }
+
+  function setAnchor(iso) {
+    if (!dateIndex.has(iso)) return;
+    state.anchor = iso;
+    state.hoverIndex = null;
+    hideCalendarTooltip();
+    render();
+  }
+
+  function syncDateUi(startIndex, endIndex) {
+    hideCalendarTooltip();
+    if (windowLabelEl) {
+      windowLabelEl.textContent = `Showing ${windowLabel(dates[startIndex], dates[endIndex])}`;
+    }
+    if (todayButton) todayButton.hidden = state.anchor === today;
+
+    for (const [iso, button] of calButtons) {
+      const selected = iso === state.anchor;
+      button.classList.toggle('is-selected', selected);
+      button.tabIndex = selected ? 0 : -1;
+    }
+
+    const index = anchorIndex();
+    const count = Number(data.counts?.[index] || 0);
+    const net =
+      Number(data.total.values[index]) - (index > 0 ? Number(data.total.values[index - 1]) : 0);
+    if (calSelected) calSelected.textContent = fullDate(state.anchor);
+    if (calRecords) calRecords.textContent = String(count);
+    if (calNet) calNet.textContent = signedMoney(net);
+  }
+
+  /* ---------- Line chart ---------- */
+
   function render() {
     tooltip.hidden = true;
+    hideCalendarTooltip();
     state.hoverIndex = null;
+
+    const endIndex = anchorIndex();
+    const startIndex = Math.max(0, endIndex - (state.range - 1));
+    const count = endIndex - startIndex + 1;
+    const windowDates = dates.slice(startIndex, endIndex + 1);
     const width = Math.max(280, Math.round(wrap.clientWidth));
     const height = Math.max(180, Math.round(wrap.clientHeight));
     const compact = width < 520;
-    const count = Math.min(state.range, data.dates.length);
-    const start = data.dates.length - count;
-    const dates = data.dates.slice(start);
     const visible = series.filter((account) => account.visible);
     const allValues = [
-      ...data.total.values.slice(start),
-      ...visible.flatMap((account) => account.values.slice(start))
+      ...data.total.values.slice(startIndex, endIndex + 1),
+      ...visible.flatMap((account) => account.values.slice(startIndex, endIndex + 1))
     ].map(Number);
     let min = Math.min(...allValues);
     let max = Math.max(...allValues);
@@ -189,8 +411,13 @@ function initChart(root) {
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('width', String(width));
     svg.setAttribute('height', String(height));
-    svg.setAttribute('aria-label', `Balance history for the last ${count} days`);
-    svgNode('title', {}, svg).textContent = `Balance over the last ${count} days`;
+    svg.setAttribute(
+      'aria-label',
+      `Balance history from ${fullDate(windowDates[0])} to ${fullDate(windowDates[count - 1])}`
+    );
+    svgNode('title', {}, svg).textContent = `Balance from ${fullDate(windowDates[0])} to ${fullDate(
+      windowDates[count - 1]
+    )}`;
     svgNode(
       'desc',
       {},
@@ -204,16 +431,8 @@ function initChart(root) {
       { id: gradientId, x1: '0', y1: '0', x2: '0', y2: '1' },
       defs
     );
-    svgNode(
-      'stop',
-      { offset: '0%', 'stop-color': cssVar('--accent'), 'stop-opacity': '0.5' },
-      gradient
-    );
-    svgNode(
-      'stop',
-      { offset: '100%', 'stop-color': cssVar('--accent'), 'stop-opacity': '0' },
-      gradient
-    );
+    svgNode('stop', { offset: '0%', 'stop-color': accent, 'stop-opacity': '0.5' }, gradient);
+    svgNode('stop', { offset: '100%', 'stop-color': accent, 'stop-opacity': '0' }, gradient);
 
     const tickCount = compact ? 4 : 5;
     for (let tick = 0; tick < tickCount; tick += 1) {
@@ -280,11 +499,11 @@ function initChart(root) {
           class: 'chart-axis-label'
         },
         svg
-      ).textContent = shortDate(dates[index], state.range > 90);
+      ).textContent = shortDate(windowDates[index], state.range > 90);
     }
 
     const totalPoints = data.total.values
-      .slice(start)
+      .slice(startIndex, endIndex + 1)
       .map((value, index) => [xAt(index), yAt(Number(value))]);
     if (totalPoints.length) {
       const bottom = padTop + chartHeight;
@@ -307,7 +526,7 @@ function initChart(root) {
 
     for (const account of visible) {
       const points = account.values
-        .slice(start)
+        .slice(startIndex, endIndex + 1)
         .map((value, index) => [xAt(index), yAt(Number(value))]);
       if (points.length < 2) continue;
       svgNode(
@@ -347,7 +566,7 @@ function initChart(root) {
       );
     }
     for (const account of visible) {
-      const lastValue = Number(account.values[data.dates.length - 1]);
+      const lastValue = Number(account.values[endIndex]);
       svgNode(
         'circle',
         {
@@ -401,10 +620,15 @@ function initChart(root) {
       crosshair.setAttribute('visibility', 'visible');
       hoverDots.replaceChildren();
       const rows = [
-        { name: 'Total', value: data.total.values[start + index], color: totalColor, total: true },
+        {
+          name: 'Total',
+          value: data.total.values[startIndex + index],
+          color: totalColor,
+          total: true
+        },
         ...visible.map((account) => ({
           name: account.name,
-          value: account.values[start + index],
+          value: account.values[startIndex + index],
           color: account.color
         }))
       ];
@@ -425,7 +649,7 @@ function initChart(root) {
       tooltip.replaceChildren();
       const date = document.createElement('div');
       date.className = 'chart-tooltip-date';
-      date.textContent = fullDate(dates[index]);
+      date.textContent = fullDate(windowDates[index]);
       tooltip.append(date);
       for (const row of rows) {
         const line = document.createElement('div');
@@ -462,6 +686,8 @@ function initChart(root) {
     overlay.addEventListener('pointerleave', hideTooltip);
     overlay.addEventListener('pointercancel', hideTooltip);
     svg.addEventListener('pointerleave', hideTooltip);
+
+    syncDateUi(startIndex, endIndex);
   }
 
   let frame = 0;
@@ -484,6 +710,12 @@ function initChart(root) {
     });
   }
 
+  todayButton?.addEventListener('click', () => {
+    setAnchor(today);
+    if (calScroll) calScroll.scrollLeft = calScroll.scrollWidth;
+  });
+
+  buildCalendar();
   renderLegend();
   updateRangeButtons();
   render();

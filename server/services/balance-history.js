@@ -26,13 +26,15 @@ function dateRange(days) {
  * recomputing the entire ledger from scratch.
  */
 export function getBalanceHistory(db, { days = 365 } = {}) {
-  const requested = [30, 90, 365].includes(Number(days)) ? Number(days) : 30;
+  // 730 days lets a 1-year window end on any day of the 1-year activity calendar.
+  const requested = Math.min(730, Math.max(1, Math.round(Number(days) || 365)));
   const dates = dateRange(requested);
   const start = dates[0];
   const today = dates[dates.length - 1];
   const accounts = listAccounts(db);
   const byId = new Map(accounts.map((account) => [account.id, account]));
   const deltas = new Map();
+  const counts = new Map();
 
   const addDelta = (accountId, date, cents) => {
     if (!byId.has(accountId)) return;
@@ -53,6 +55,7 @@ export function getBalanceHistory(db, { days = 365 } = {}) {
     .all(start, today);
 
   for (const record of rows) {
+    counts.set(record.occurred_on, (counts.get(record.occurred_on) || 0) + 1);
     const amount = Number(record.amount_cents) || 0;
     if (record.kind === 'income') {
       addDelta(record.account_id, record.occurred_on, amount);
@@ -92,6 +95,7 @@ export function getBalanceHistory(db, { days = 365 } = {}) {
     requestedDays: requested,
     dates,
     series,
+    counts: dates.map((date) => counts.get(date) || 0),
     total: {
       current: currentTotal,
       values: totalValues

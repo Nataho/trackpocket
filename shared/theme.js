@@ -251,10 +251,16 @@ export function buildTheme(input) {
   };
 }
 
+function cssVarName(key) {
+  return `--${key
+    .replace(/([A-Z])/g, (match) => `-${match.toLowerCase()}`)
+    .replace(/([a-z])(\d)/g, '$1-$2')}`;
+}
+
 export function tokensToCss(tokens) {
   const variables = Object.entries(tokens)
     .filter(([key]) => key !== 'mode')
-    .map(([key, value]) => `--${key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}:${value}`)
+    .map(([key, value]) => `${cssVarName(key)}:${value}`)
     .join(';');
   return `:root{${variables};color-scheme:${tokens.mode}}`;
 }
@@ -263,7 +269,7 @@ export function tokensToStyleObject(tokens) {
   const out = {};
   for (const [key, value] of Object.entries(tokens)) {
     if (key === 'mode') continue;
-    out[`--${key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`] = value;
+    out[cssVarName(key)] = value;
   }
   return out;
 }

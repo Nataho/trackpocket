@@ -90,6 +90,8 @@ test('Trackpocket core flow', async (t) => {
   const history = getBalanceHistory(server.db, { days: 365 });
   assert.equal(history.dates.length, 365);
   assert.equal(history.series.length, 2);
+  assert.equal(history.counts.length, 365);
+  assert.equal(history.counts.at(-1), 3);
   const currentTotal = listAccounts(server.db).reduce(
     (sum, account) => sum + Number(account.balance_cents),
     0

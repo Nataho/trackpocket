@@ -14,7 +14,7 @@ export function dashboardRouter({ db }) {
     const loans = getLoanSummary(db);
     const monthly = monthSummary(db);
     const recent = recentRecords(db, 5);
-    const history = getBalanceHistory(db, { days: 365 });
+    const history = getBalanceHistory(db, { days: 730 });
     const month = currentMonthIso();
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';

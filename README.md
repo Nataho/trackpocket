@@ -16,6 +16,8 @@ included.
   five recent records, and loan totals.
 - **Balance history** — one line chart with the total and every active bank, cash wallet,
   and e-wallet, with 30-day, 90-day, and 1-year ranges plus a hover/tap inspector.
+  Beside it is a GitHub-style daily activity calendar; click any day to move the
+  chart window to that date, and use **Back to today** to return.
 - **Records** — expense, income, and wallet transfers with title, description, date,
   wallet, category, and up to 5 photos (5 MB each).
 - **Photos** — choose files or paste a screenshot with Ctrl+V, compressed in the browser
