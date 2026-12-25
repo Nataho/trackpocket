@@ -16,9 +16,23 @@
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="hero-main">
     <div class="hero-copy">
-      <span class="hero-label">Total balance</span>
-      <div class="hero-amount <%= totalCents < 0 ? 'is-negative' : '' %>">
+      <div class="hero-label-row">
+        <span class="hero-label">Total balance</span>
+        <button type="button"
+                class="hero-eye<%= hideTotal ? ' is-hidden' : '' %>"
+                data-toggle-total
+                aria-pressed="<%= hideTotal ? 'true' : 'false' %>"
+                aria-label="<%= hideTotal ? 'Show total balance' : 'Hide total balance' %>"
+                title="<%= hideTotal ? 'Show total balance' : 'Hide total balance' %>">
+          <span class="hero-eye-icon hero-eye-show"><%- icon('eye') %></span>
+          <span class="hero-eye-icon hero-eye-hide"><%- icon('eye-off') %></span>
+        </button>
+      </div>
+      <div class="hero-amount <%= totalCents < 0 ? 'is-negative' : '' %>" data-total-amount<%= hideTotal ? ' hidden' : '' %>>
         <% if (totalCents < 0) { %>−<% } %><span class="hero-currency">₱</span><span><%= moneyParts(totalCents).whole %></span><span class="hero-cents">.<%= moneyParts(totalCents).fraction %></span>
+      </div>
+      <div class="hero-amount hero-amount--masked" data-total-mask<%= hideTotal ? '' : ' hidden' %>>
+        <span class="hero-currency">₱</span><span class="hero-mask" aria-hidden="true">••••••</span><span class="sr-only">Total balance hidden</span>
       </div>
       <div class="hero-subline">
         <span><%= accounts.length %> wallet<%= accounts.length === 1 ? '' : 's' %></span>

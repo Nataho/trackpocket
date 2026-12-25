@@ -118,6 +118,40 @@ $$('[data-toggle-password]').forEach((button) => {
   });
 });
 
+/* ---------- Hide total balance ---------- */
+
+const totalToggle = $('[data-toggle-total]');
+
+if (totalToggle) {
+  const totalAmount = $('[data-total-amount]');
+  const totalMask = $('[data-total-mask]');
+
+  function setTotalHidden(hidden, persist) {
+    totalToggle.classList.toggle('is-hidden', hidden);
+    totalToggle.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+    const label = hidden ? 'Show total balance' : 'Hide total balance';
+    totalToggle.setAttribute('aria-label', label);
+    totalToggle.title = label;
+    if (totalAmount) totalAmount.hidden = hidden;
+    if (totalMask) totalMask.hidden = !hidden;
+    if (!persist) return;
+    try {
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = hidden
+        ? `tp_hide_total=1; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+        : `tp_hide_total=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+    } catch {
+      // Cookies may be unavailable; the toggle still works for this page.
+    }
+  }
+
+  totalToggle.addEventListener('click', () => {
+    setTotalHidden(!totalToggle.classList.contains('is-hidden'), true);
+  });
+
+  setTotalHidden(totalToggle.getAttribute('aria-pressed') === 'true', false);
+}
+
 /* ---------- Photo helpers ---------- */
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

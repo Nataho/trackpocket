@@ -12,8 +12,9 @@ included.
 
 ## Features
 
-- **Dashboard** — total balance, per-wallet balances, monthly money in/out, net worth,
-  five recent records, and loan totals.
+- **Dashboard** — total balance with an eye toggle that hides or shows it (remembered
+  per device), per-wallet balances, monthly money in/out, net worth, five recent records,
+  and loan totals.
 - **Balance history** — one line chart with the total and every active bank, cash wallet,
   and e-wallet, with 30-day, 90-day, and 1-year ranges plus a hover/tap inspector.
   Beside it is a GitHub-style daily activity calendar; click any day to move the

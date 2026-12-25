@@ -18,10 +18,12 @@ export function dashboardRouter({ db }) {
     const month = currentMonthIso();
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const hideTotal = req.cookies?.tp_hide_total === '1';
 
     res.render('dashboard', {
       pageTitle: 'Overview',
       active: 'home',
+      hideTotal,
       accounts,
       totalCents,
       netWorthCents: totalCents + loans.netCents,

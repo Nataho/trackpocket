@@ -25,6 +25,20 @@ test('Trackpocket core flow', async (t) => {
   assert.match(dashboardHtml, /Your ledger is ready/);
   assert.match(dashboardHtml, /data-balance-chart/);
   assert.match(dashboardHtml, /balance-history-data/);
+  assert.match(dashboardHtml, /data-total-amount>/);
+  assert.match(dashboardHtml, /data-total-mask hidden>/);
+
+  client.cookies.set('tp_hide_total', '1');
+  const hiddenDashboard = await client.get('/');
+  assert.equal(hiddenDashboard.status, 200);
+  const hiddenHtml = await hiddenDashboard.text();
+  assert.match(hiddenHtml, /data-total-amount hidden>/);
+  assert.match(hiddenHtml, /data-total-mask>/);
+  assert.match(hiddenHtml, /hero-eye is-hidden/);
+  assert.match(hiddenHtml, /aria-label="Show total balance"/);
+  client.cookies.delete('tp_hide_total');
+  const shownDashboard = await client.get('/');
+  assert.match(await shownDashboard.text(), /data-total-amount>/);
 
   const accounts = server.db
     .prepare('SELECT * FROM accounts ORDER BY id')
