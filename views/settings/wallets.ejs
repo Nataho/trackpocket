@@ -88,14 +88,33 @@
           <span class="wallet-row-balance <%= Number(account.balance_cents) < 0 ? 'is-negative' : '' %>">
             <%= formatCents(account.balance_cents) %>
           </span>
+          <button type="button" class="icon-btn icon-btn--sm wallet-edit-trigger"
+                  data-wallet-edit="<%= account.id %>" aria-haspopup="dialog"
+                  aria-label="Edit <%= account.name %>" title="Edit wallet">
+            <%- icon('pencil') %>
+          </button>
         </div>
 
-        <details class="row-details">
-          <summary class="row-details-summary">
-            <span><%- icon('pencil') %> Edit <%= account.name %></span>
-            <%- icon('chevron-down') %>
-          </summary>
-          <div class="row-details-body">
+        <dialog class="modal wallet-edit-modal" id="wallet-edit-<%= account.id %>"
+                aria-labelledby="wallet-edit-title-<%= account.id %>">
+          <div class="modal-card modal-card--wide">
+            <div class="wallet-edit-head">
+              <span class="wallet-row-icon<%= account.logo_file ? ' has-logo' : '' %>">
+                <% if (account.logo_file) { %>
+                  <img src="<%= walletLogoUrl(account) %>" alt="">
+                <% } else { %>
+                  <%- icon(accountIcon(account.kind)) %>
+                <% } %>
+              </span>
+              <div>
+                <p class="eyebrow">Wallet</p>
+                <h2 id="wallet-edit-title-<%= account.id %>">Edit <%= account.name %></h2>
+              </div>
+              <button type="button" class="icon-btn icon-btn--sm wallet-edit-close" data-modal-close aria-label="Close">
+                <%- icon('x') %>
+              </button>
+            </div>
+
             <div class="wallet-logo-editor" data-wallet-logo data-wallet-id="<%= account.id %>">
               <span class="wallet-row-icon<%= account.logo_file ? ' has-logo' : '' %>" data-wallet-logo-preview>
                 <% if (account.logo_file) { %>
@@ -120,12 +139,13 @@
                 </form>
               <% } %>
             </div>
-            <form method="post" action="/settings/wallets/<%= account.id %>" class="stack-form">
+
+            <form method="post" action="/settings/wallets/<%= account.id %>" class="stack-form wallet-edit-form">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <div class="form-grid form-grid--two">
                 <label class="field">
                   <span>Name</span>
-                  <input name="name" type="text" maxlength="60" value="<%= account.name %>" required>
+                  <input name="name" type="text" maxlength="60" value="<%= account.name %>" required data-wallet-edit-input>
                 </label>
                 <label class="field">
                   <span>Type</span>
@@ -151,22 +171,25 @@
                   <span><strong>Archived</strong><small>Hide from new records and the dashboard</small></span>
                 </label>
               </div>
-              <div class="inline-actions">
-                <button class="btn btn-secondary" type="submit"><%- icon('check') %> Save wallet</button>
-                <% if (Number(account.record_count) > 0) { %>
-                  <span class="field-hint">Archive instead of deleting: this wallet has records.</span>
-                <% } %>
+              <div class="wallet-edit-actions">
+                <button class="btn btn-ghost" type="button" data-modal-close>Cancel</button>
+                <button class="btn btn-primary" type="submit"><%- icon('check') %> Save wallet</button>
               </div>
             </form>
-            <% if (Number(account.record_count) === 0) { %>
-              <form method="post" action="/settings/wallets/<%= account.id %>/delete"
-                    class="inline-actions" data-confirm="Delete this empty wallet?">
-                <input type="hidden" name="_csrf" value="<%= csrf %>">
-                <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash') %> Delete wallet</button>
-              </form>
-            <% } %>
+
+            <div class="wallet-edit-foot">
+              <% if (Number(account.record_count) === 0) { %>
+                <form method="post" action="/settings/wallets/<%= account.id %>/delete"
+                      data-confirm="Delete this empty wallet?">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash') %> Delete wallet</button>
+                </form>
+              <% } else { %>
+                <span class="field-hint">Archive instead of deleting: this wallet has records.</span>
+              <% } %>
+            </div>
           </div>
-        </details>
+        </dialog>
       <% }) %>
     </div>
   </section>

@@ -4627,6 +4627,91 @@ a.loan-summary-card:hover {
   gap: 8px;
 }
 
+.modal-card--wide {
+  width: min(580px, calc(100vw - 32px));
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+}
+
+.wallet-edit-trigger {
+  flex: 0 0 auto;
+  margin-left: 1px;
+  color: var(--muted);
+}
+
+.wallet-edit-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.wallet-edit-head .wallet-row-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+}
+
+.wallet-edit-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wallet-edit-head h2 {
+  margin-top: 2px;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.wallet-edit-close {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.wallet-edit-modal .wallet-logo-editor {
+  margin: 0 0 16px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.wallet-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.wallet-edit-foot {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.wallet-edit-foot form {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .modal-card--wide {
+    width: calc(100vw - 24px);
+    max-height: 90dvh;
+    padding: 18px;
+  }
+
+  .wallet-edit-head h2 {
+    font-size: 17px;
+  }
+}
+
 .lightbox {
   width: 100vw;
   max-width: 100vw;

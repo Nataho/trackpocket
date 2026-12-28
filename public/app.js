@@ -472,6 +472,31 @@ $$('[data-wallet-logo]').forEach((editor) => {
   });
 });
 
+/* ---------- Wallet edit modal ---------- */
+
+$$('[data-wallet-edit]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const dialog = document.getElementById(`wallet-edit-${button.dataset.walletEdit}`);
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    $('[data-wallet-edit-input]', dialog)?.focus();
+  });
+});
+
+$$('dialog.wallet-edit-modal').forEach((dialog) => {
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+});
+
+$$('[data-modal-close]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const dialog = button.closest('dialog');
+    if (dialog?.open) dialog.close();
+  });
+});
+
 /* ---------- Record form ---------- */
 
 const recordForm = $('[data-record-form]');
