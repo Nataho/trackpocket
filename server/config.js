@@ -47,6 +47,7 @@ export function loadConfig(overrides = {}) {
     appName: 'Trackpocket',
     version: packageVersion(),
     maxUploadBytes: 5 * 1024 * 1024,
+    maxLogoBytes: 2 * 1024 * 1024,
     maxPhotosPerRecord: 5,
     pageSize: 40
   };

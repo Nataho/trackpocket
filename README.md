@@ -23,7 +23,9 @@ included.
   wallet, category, and up to 5 photos (5 MB each).
 - **Photos** — choose files or paste a screenshot with Ctrl+V, compressed in the browser
   before upload, and served only to a signed-in session.
-- **Wallets** — bank, cash, and e-wallet accounts with opening balances and archiving.
+- **Wallets** — bank, cash, and e-wallet accounts with opening balances, archiving, and
+  optional custom logos shown on wallet cards, chips, and headers (falling back to the
+  default kind icon).
 - **Recount** — set a wallet to its real, counted balance; the difference is recorded as
   one tagged income or expense adjustment that can be deleted to undo.
 - **Loans** — "they owe me" and "I owe them", partial payments, due dates, and automatic
@@ -134,7 +136,7 @@ The data folder contains:
 ```text
 trackpocket.db      SQLite database
 trackpocket.db-wal  write-ahead log while running
-uploads/            record photos, grouped by year/month
+uploads/            record photos (by year/month) and wallet logos (logos/)
 backups/            reserved for future snapshots
 tmp/                short-lived backup snapshots
 ```
@@ -227,9 +229,9 @@ npm test
 ```
 
 The suite covers money parsing, theme contrast, the complete first-run flow, wallets,
-records, transfers, photo uploads, loan repayments, recount adjustments, balance-history
-math, CSRF rejection, theme saving, backup ZIP generation, login/logout, and every main
-page render.
+records, transfers, photo uploads, wallet logo uploads/replacement/cleanup, loan
+repayments, recount adjustments, balance-history math, CSRF rejection, theme saving,
+backup ZIP generation, login/logout, and every main page render.
 
 Browser-based visual checks were used during development and are not part of the app
 runtime.
@@ -260,6 +262,7 @@ server/
     recounts.js
     records.js
     settings.js
+    wallet-logos.js
     backup.js
 shared/theme.js      three-colour engine shared by server and browser
 views/               EJS pages and partials

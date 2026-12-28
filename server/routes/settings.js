@@ -1,14 +1,17 @@
 import { Router } from 'express';
 import { setFlash } from '../flash.js';
+import { wantsJson } from '../http.js';
 import { CATEGORY_ICONS } from '../icons.js';
 import { parseAmountToCents } from '../money.js';
 import { sendBackup } from '../services/backup.js';
 import {
   createAccount,
   deleteAccount,
+  getAccount,
   listAccounts,
   updateAccount
 } from '../services/accounts.js';
+import { removeWalletLogoFile } from '../services/wallet-logos.js';
 import {
   createCategory,
   deleteCategory,
@@ -98,11 +101,19 @@ export function settingsRouter({ db, config }) {
   router.post('/settings/wallets', (req, res, next) => {
     try {
       const wallet = parseWallet(req.body);
-      createAccount(db, wallet);
+      const walletId = createAccount(db, wallet);
+      if (wantsJson(req)) {
+        res.status(201).json({ ok: true, id: walletId, redirect: '/settings/wallets' });
+        return;
+      }
       setFlash(res, 'Wallet added.');
       res.redirect('/settings/wallets');
     } catch (error) {
       if (error instanceof ValidationError) {
+        if (wantsJson(req)) {
+          res.status(error.status || 400).json({ ok: false, error: error.message });
+          return;
+        }
         setFlash(res, error.message, 'error');
         return res.redirect('/settings/wallets');
       }
@@ -127,7 +138,10 @@ export function settingsRouter({ db, config }) {
 
   router.post('/settings/wallets/:id/delete', (req, res, next) => {
     try {
-      deleteAccount(db, id(req.params.id, 'wallet'));
+      const walletId = id(req.params.id, 'wallet');
+      const account = getAccount(db, walletId);
+      deleteAccount(db, walletId);
+      if (account?.logo_file) removeWalletLogoFile(account.logo_file, config.uploadsDir);
       setFlash(res, 'Wallet deleted.');
       res.redirect('/settings/wallets');
     } catch (error) {

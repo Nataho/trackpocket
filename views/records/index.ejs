@@ -14,7 +14,13 @@
 <% if (selectedAccount) { %>
   <section class="wallet-focus">
     <div class="wallet-focus-main">
-      <span class="wallet-row-icon"><%- icon(accountIcon(selectedAccount.kind)) %></span>
+      <span class="wallet-row-icon<%= selectedAccount.logo_file ? ' has-logo' : '' %>">
+        <% if (selectedAccount.logo_file) { %>
+          <img src="<%= walletLogoUrl(selectedAccount) %>" alt="">
+        <% } else { %>
+          <%- icon(accountIcon(selectedAccount.kind)) %>
+        <% } %>
+      </span>
       <div>
         <p class="eyebrow">Wallet</p>
         <h2>

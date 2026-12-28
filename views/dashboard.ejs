@@ -53,7 +53,13 @@
   <div class="wallet-strip" aria-label="Wallet balances">
     <% accounts.forEach((wallet) => { %>
       <a class="wallet-chip" href="/records?account=<%= wallet.id %>&month=all">
-        <span class="wallet-chip-icon"><%- icon(accountIcon(wallet.kind)) %></span>
+        <span class="wallet-chip-icon<%= wallet.logo_file ? ' has-logo' : '' %>">
+          <% if (wallet.logo_file) { %>
+            <img src="<%= walletLogoUrl(wallet) %>" alt="" loading="lazy">
+          <% } else { %>
+            <%- icon(accountIcon(wallet.kind)) %>
+          <% } %>
+        </span>
         <span class="wallet-chip-copy">
           <span><%= wallet.name %></span>
           <small><%= accountLabel(wallet.kind) %></small>

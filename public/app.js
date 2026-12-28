@@ -290,6 +290,188 @@ async function uploadPhotos(recordId, photos) {
   return failures;
 }
 
+/* ---------- Wallet logos ---------- */
+
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+
+async function prepareLogo(file) {
+  if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+    throw new Error('Use a PNG, JPG, or WebP image.');
+  }
+  if (file.size > 15 * 1024 * 1024) throw new Error('That logo file is too large.');
+  const image = await loadImage(file);
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
+  if (!width || !height) throw new Error('That image could not be read.');
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext('2d');
+  const scale = Math.min(size / width, size / height);
+  const drawWidth = Math.max(1, Math.round(width * scale));
+  const drawHeight = Math.max(1, Math.round(height * scale));
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(
+    image,
+    Math.round((size - drawWidth) / 2),
+    Math.round((size - drawHeight) / 2),
+    drawWidth,
+    drawHeight
+  );
+
+  let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.92));
+  if (!blob) throw new Error('Could not process that image.');
+  if (blob.size > MAX_LOGO_BYTES) throw new Error('That logo is too large after resizing.');
+  return blob;
+}
+
+async function uploadWalletLogo(walletId, blob) {
+  const response = await fetch(`/wallets/${walletId}/logo`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': blob.type || 'image/png',
+      'X-CSRF-Token': csrfToken(),
+      Accept: 'application/json'
+    },
+    body: blob
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.ok) {
+    throw new Error(payload?.error || 'The logo could not be uploaded.');
+  }
+  return payload;
+}
+
+const walletAddForm = $('[data-wallet-add-form]');
+
+if (walletAddForm) {
+  const input = $('[data-add-logo-input]', walletAddForm);
+  const choose = $('[data-add-logo-choose]', walletAddForm);
+  const clear = $('[data-add-logo-clear]', walletAddForm);
+  const preview = $('[data-add-logo-preview]', walletAddForm);
+  const defaultPreview = preview?.innerHTML || '';
+  let logoFile = null;
+  let previewUrl = null;
+
+  function clearPickedLogo() {
+    logoFile = null;
+    if (input) input.value = '';
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+    if (preview) {
+      preview.classList.remove('has-logo');
+      preview.innerHTML = defaultPreview;
+    }
+    if (clear) clear.hidden = true;
+  }
+
+  choose?.addEventListener('click', () => input?.click());
+
+  input?.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+      input.value = '';
+      showToast('Use a PNG, JPG, or WebP image.', 'error');
+      return;
+    }
+    logoFile = file;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    if (preview) {
+      preview.classList.add('has-logo');
+      preview.replaceChildren();
+      const image = document.createElement('img');
+      image.src = previewUrl;
+      image.alt = 'Selected logo';
+      preview.append(image);
+    }
+    if (clear) clear.hidden = false;
+  });
+
+  clear?.addEventListener('click', clearPickedLogo);
+
+  walletAddForm.addEventListener('submit', async (event) => {
+    if (!logoFile) return;
+    event.preventDefault();
+    setSubmitting(walletAddForm, true, 'Adding wallet…');
+    try {
+      const logo = await prepareLogo(logoFile);
+      const body = new URLSearchParams(new FormData(walletAddForm));
+      const response = await fetch(walletAddForm.action, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRF-Token': csrfToken()
+        },
+        body
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        throw new Error(payload?.error || 'The wallet could not be added.');
+      }
+      let message = 'Wallet added.';
+      let type = 'success';
+      try {
+        await uploadWalletLogo(payload.id, logo);
+      } catch (error) {
+        message = 'Wallet added, but the logo could not be uploaded. Add it from Edit.';
+        type = 'error';
+        console.warn(error.message);
+      }
+      try {
+        sessionStorage.setItem('tp_flash', JSON.stringify({ type, message }));
+      } catch {
+        // Storage may be unavailable.
+      }
+      window.location.href = payload.redirect || '/settings/wallets';
+    } catch (error) {
+      setSubmitting(walletAddForm, false);
+      formError(walletAddForm, error.message || 'Something went wrong while adding the wallet.');
+    }
+  });
+}
+
+$$('[data-wallet-logo]').forEach((editor) => {
+  const walletId = editor.dataset.walletId;
+  const input = $('[data-wallet-logo-input]', editor);
+  const choose = $('[data-wallet-logo-choose]', editor);
+  if (!walletId || !input || !choose) return;
+  const original = choose.innerHTML;
+
+  choose.addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    choose.disabled = true;
+    choose.textContent = 'Uploading…';
+    try {
+      const logo = await prepareLogo(file);
+      await uploadWalletLogo(walletId, logo);
+      try {
+        sessionStorage.setItem(
+          'tp_flash',
+          JSON.stringify({ type: 'success', message: 'Wallet logo saved.' })
+        );
+      } catch {
+        // Storage may be unavailable.
+      }
+      window.location.reload();
+    } catch (error) {
+      choose.disabled = false;
+      choose.innerHTML = original;
+      showToast(error.message || 'The logo could not be uploaded.', 'error');
+    }
+  });
+});
+
 /* ---------- Record form ---------- */
 
 const recordForm = $('[data-record-form]');

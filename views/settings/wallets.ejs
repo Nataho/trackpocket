@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <form method="post" action="/settings/wallets" class="stack-form">
+    <form method="post" action="/settings/wallets" class="stack-form" data-wallet-add-form>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label class="field">
         <span>Name</span>
@@ -39,6 +39,18 @@
         </span>
         <small class="field-hint">Can be negative for an overdraft, or leave it at zero.</small>
       </label>
+      <div class="field">
+        <span>Logo <span class="label-hint">optional</span></span>
+        <div class="logo-pick" data-add-logo>
+          <span class="wallet-row-icon" data-add-logo-preview><%- icon('building') %></span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" hidden data-add-logo-input>
+          <button type="button" class="btn btn-secondary btn-sm" data-add-logo-choose>
+            <%- icon('camera') %> Choose logo
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" data-add-logo-clear hidden>Clear</button>
+        </div>
+        <small class="field-hint">PNG, JPG, or WebP. Resized to a square automatically.</small>
+      </div>
       <button class="btn btn-primary btn-block" type="submit"><%- icon('plus') %> Add wallet</button>
     </form>
   </section>
@@ -54,7 +66,13 @@
     <div class="wallet-list">
       <% accounts.forEach((account) => { %>
         <div class="wallet-row <%= account.archived ? 'is-archived' : '' %>">
-          <span class="wallet-row-icon"><%- icon(accountIcon(account.kind)) %></span>
+          <span class="wallet-row-icon<%= account.logo_file ? ' has-logo' : '' %>">
+            <% if (account.logo_file) { %>
+              <img src="<%= walletLogoUrl(account) %>" alt="" loading="lazy">
+            <% } else { %>
+              <%- icon(accountIcon(account.kind)) %>
+            <% } %>
+          </span>
           <span class="wallet-row-main">
             <span class="wallet-row-title">
               <strong><%= account.name %></strong>
@@ -78,6 +96,30 @@
             <%- icon('chevron-down') %>
           </summary>
           <div class="row-details-body">
+            <div class="wallet-logo-editor" data-wallet-logo data-wallet-id="<%= account.id %>">
+              <span class="wallet-row-icon<%= account.logo_file ? ' has-logo' : '' %>" data-wallet-logo-preview>
+                <% if (account.logo_file) { %>
+                  <img src="<%= walletLogoUrl(account) %>" alt="">
+                <% } else { %>
+                  <%- icon(accountIcon(account.kind)) %>
+                <% } %>
+              </span>
+              <span class="wallet-logo-copy">
+                <strong>Logo</strong>
+                <small><%= account.logo_file ? 'Shown on wallet cards and lists.' : 'No logo — using the default icon.' %></small>
+              </span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden data-wallet-logo-input>
+              <button type="button" class="btn btn-secondary btn-sm" data-wallet-logo-choose>
+                <%- icon('camera') %> <%= account.logo_file ? 'Replace' : 'Upload' %>
+              </button>
+              <% if (account.logo_file) { %>
+                <form method="post" action="/wallets/<%= account.id %>/logo/delete"
+                      data-confirm="Remove the logo for <%= account.name %>?">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-ghost btn-sm" type="submit"><%- icon('trash') %> Remove</button>
+                </form>
+              <% } %>
+            </div>
             <form method="post" action="/settings/wallets/<%= account.id %>" class="stack-form">
               <input type="hidden" name="_csrf" value="<%= csrf %>">
               <div class="form-grid form-grid--two">

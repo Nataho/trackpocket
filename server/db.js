@@ -119,6 +119,15 @@ const MIGRATIONS = [
         ALTER TABLE records ADD COLUMN is_adjustment INTEGER NOT NULL DEFAULT 0;
       `);
     }
+  },
+  {
+    version: 3,
+    up(db) {
+      db.exec(`
+        ALTER TABLE accounts ADD COLUMN logo_file TEXT;
+        ALTER TABLE accounts ADD COLUMN logo_mime TEXT;
+      `);
+    }
   }
 ];
 

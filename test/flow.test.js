@@ -434,7 +434,101 @@ test('Trackpocket core flow', async (t) => {
     }
   });
   assert.equal(walletCreate.status, 302);
-  assert.ok(server.db.prepare("SELECT id FROM accounts WHERE name = 'GCash'").get());
+  const gcash = server.db.prepare("SELECT id FROM accounts WHERE name = 'GCash'").get();
+  assert.ok(gcash);
+
+  // Wallet logos: upload, serve, display, replace, reject invalid, delete cleanup.
+  const logoBase = `/wallets/${gcash.id}/logo`;
+  const noLogo = await client.get(logoBase);
+  assert.equal(noLogo.status, 404);
+  const uploadLogo = async (walletId, body = TINY_PNG) =>
+    client.request(`/wallets/${walletId}/logo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/png', 'X-CSRF-Token': csrf },
+      body
+    });
+  const firstLogo = await uploadLogo(gcash.id);
+  assert.equal(firstLogo.status, 201);
+  const firstLogoPayload = await firstLogo.json();
+  assert.match(firstLogoPayload.logoUrl, /^\/wallets\/\d+\/logo\?v=/);
+  const accountWithLogo = server.db.prepare('SELECT * FROM accounts WHERE id = ?').get(gcash.id);
+  assert.match(accountWithLogo.logo_file, /^logos\/.+\.png$/);
+  assert.equal(accountWithLogo.logo_mime, 'image/png');
+  const firstLogoPath = `${server.config.uploadsDir}/${accountWithLogo.logo_file}`;
+  assert.equal(existsSync(firstLogoPath), true);
+
+  const servedLogo = await client.get(firstLogoPayload.logoUrl);
+  assert.equal(servedLogo.status, 200);
+  assert.equal(servedLogo.headers.get('content-type'), 'image/png');
+  assert.ok((await servedLogo.arrayBuffer()).byteLength > 10);
+
+  const anonymous = server.client();
+  const anonymousLogo = await anonymous.get(logoBase);
+  assert.equal(anonymousLogo.status, 302);
+  assert.match(anonymousLogo.headers.get('location'), /^\/login/);
+
+  for (const route of [
+    '/',
+    '/settings/wallets',
+    `/records?account=${gcash.id}&month=all`,
+    `/wallets/${gcash.id}/recount`
+  ]) {
+    const withLogoHtml = await (await client.get(route)).text();
+    assert.match(withLogoHtml, new RegExp(`/wallets/${gcash.id}/logo\\?v=`), route);
+  }
+
+  const secondLogo = await uploadLogo(gcash.id);
+  assert.equal(secondLogo.status, 201);
+  const replacedAccount = server.db.prepare('SELECT * FROM accounts WHERE id = ?').get(gcash.id);
+  assert.notEqual(replacedAccount.logo_file, accountWithLogo.logo_file);
+  assert.equal(existsSync(firstLogoPath), false);
+  assert.equal(existsSync(`${server.config.uploadsDir}/${replacedAccount.logo_file}`), true);
+
+  const badLogo = await client.request(`/wallets/${gcash.id}/logo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain', 'X-CSRF-Token': csrf },
+    body: Buffer.from('not an image')
+  });
+  assert.equal(badLogo.status, 400);
+  assert.equal((await badLogo.json()).ok, false);
+
+  const tempWallet = await client.request('/settings/wallets', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'X-CSRF-Token': csrf },
+    form: {
+      _csrf: csrf,
+      name: 'Temporary Logo Wallet',
+      kind: 'cash',
+      opening_balance: '0.00'
+    }
+  });
+  assert.equal(tempWallet.status, 201);
+  const tempWalletId = (await tempWallet.json()).id;
+  assert.equal((await uploadLogo(tempWalletId)).status, 201);
+  const tempLogoTarget = server.db
+    .prepare('SELECT logo_file FROM accounts WHERE id = ?')
+    .get(tempWalletId).logo_file;
+  const tempLogoPath = `${server.config.uploadsDir}/${tempLogoTarget}`;
+  assert.equal(existsSync(tempLogoPath), true);
+  const deleteTempWallet = await client.request(`/settings/wallets/${tempWalletId}/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(deleteTempWallet.status, 302);
+  assert.equal(server.db.prepare('SELECT id FROM accounts WHERE id = ?').get(tempWalletId), undefined);
+  assert.equal(existsSync(tempLogoPath), false);
+
+  const currentLogoTarget = server.db
+    .prepare('SELECT logo_file FROM accounts WHERE id = ?')
+    .get(gcash.id).logo_file;
+  const removeLogo = await client.request(`/wallets/${gcash.id}/logo/delete`, {
+    method: 'POST',
+    form: { _csrf: csrf }
+  });
+  assert.equal(removeLogo.status, 302);
+  assert.equal(server.db.prepare('SELECT logo_file FROM accounts WHERE id = ?').get(gcash.id).logo_file, null);
+  assert.equal(existsSync(`${server.config.uploadsDir}/${currentLogoTarget}`), false);
+  assert.equal((await client.get(logoBase)).status, 404);
 
   const categoryCreate = await client.request('/settings/categories', {
     method: 'POST',

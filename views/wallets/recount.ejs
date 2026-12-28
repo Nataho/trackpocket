@@ -23,7 +23,13 @@
 
   <section class="panel form-panel">
     <div class="recount-wallet">
-      <span class="wallet-row-icon"><%- icon(accountIcon(wallet.kind)) %></span>
+      <span class="wallet-row-icon<%= wallet.logo_file ? ' has-logo' : '' %>">
+        <% if (wallet.logo_file) { %>
+          <img src="<%= walletLogoUrl(wallet) %>" alt="">
+        <% } else { %>
+          <%- icon(accountIcon(wallet.kind)) %>
+        <% } %>
+      </span>
       <div>
         <span class="stat-label">Tracked balance</span>
         <div class="recount-current <%= Number(wallet.balance_cents) < 0 ? 'is-negative' : '' %>">

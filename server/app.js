@@ -52,7 +52,8 @@ import {
   recordBadge,
   recordDirection,
   recordIconName,
-  todayIso
+  todayIso,
+  walletLogoUrl
 } from './view-helpers.js';
 import { authRouter } from './routes/auth.js';
 import { dashboardRouter } from './routes/dashboard.js';
@@ -191,6 +192,7 @@ function setupLocals(app, config) {
     currentMonthIso,
     todayIso,
     buildUrl,
+    walletLogoUrl,
     recordDirection,
     recordIconName,
     recordAmount,
@@ -252,7 +254,7 @@ export function createApp({ db, config }) {
   app.use(authRouter({ db, config, loginLimiter }));
   app.use(dashboardRouter({ db, config }));
   app.use(recordsRouter({ db, config }));
-  app.use(walletsRouter({ db }));
+  app.use(walletsRouter({ db, config }));
   app.use(loansRouter({ db, config }));
   app.use(settingsRouter({ db, config }));
   app.use(photosRouter({ db, config }));

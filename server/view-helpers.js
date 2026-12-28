@@ -74,6 +74,12 @@ export function percentPaid(paid, principal) {
   return Math.max(0, Math.min(100, (Number(paid) / Number(principal)) * 100));
 }
 
+export function walletLogoUrl(account) {
+  if (!account?.logo_file) return '';
+  const version = String(account.logo_file).split('/').pop();
+  return `/wallets/${account.id}/logo?v=${encodeURIComponent(version)}`;
+}
+
 export function buildUrl(pathname, params = {}) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
