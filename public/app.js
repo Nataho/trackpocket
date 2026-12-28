@@ -444,12 +444,12 @@ $$('[data-wallet-logo]').forEach((editor) => {
   const choose = $('[data-wallet-logo-choose]', editor);
   if (!walletId || !input || !choose) return;
   const original = choose.innerHTML;
+  const dialog = editor.closest('dialog');
+  let busy = false;
 
-  choose.addEventListener('click', () => input.click());
-  input.addEventListener('change', async () => {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  async function saveLogo(file) {
+    if (busy || !file) return;
+    busy = true;
     choose.disabled = true;
     choose.textContent = 'Uploading…';
     try {
@@ -465,10 +465,26 @@ $$('[data-wallet-logo]').forEach((editor) => {
       }
       window.location.reload();
     } catch (error) {
+      busy = false;
       choose.disabled = false;
       choose.innerHTML = original;
       showToast(error.message || 'The logo could not be uploaded.', 'error');
     }
+  }
+
+  choose.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    input.value = '';
+    saveLogo(file);
+  });
+
+  document.addEventListener('paste', (event) => {
+    if (!dialog?.open) return;
+    const file = clipboardImageFiles(event)[0];
+    if (!file) return;
+    event.preventDefault();
+    saveLogo(file);
   });
 });
 
