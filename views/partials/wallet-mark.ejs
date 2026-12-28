@@ -1,0 +1,10 @@
+<span class="wallet-mark">
+  <span class="wallet-mark-icon<%= logoFile ? ' has-logo' : '' %>" aria-hidden="true">
+    <% if (logoFile) { %>
+      <img src="<%= walletLogoUrl({ id, logo_file: logoFile }) %>" alt="" loading="lazy">
+    <% } else { %>
+      <%- icon(accountIcon(kind)) %>
+    <% } %>
+  </span>
+  <span class="wallet-mark-name"><%= name %></span>
+</span>

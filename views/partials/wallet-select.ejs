@@ -1,0 +1,77 @@
+<%
+  const walletOptions = accounts || [];
+  const currentAccount = walletOptions.find((account) => String(account.id) === String(selected)) || null;
+  const pickerLabel = label || 'Wallet';
+  const placeholderText = placeholder || '';
+  const isRequired = Boolean(required);
+  const requiredText =
+    typeof requiredMessage !== 'undefined' && requiredMessage ? requiredMessage : 'Choose a wallet.';
+  const currentMeta = currentAccount
+    ? `${accountLabel(currentAccount.kind)}${currentAccount.archived ? ' · Archived' : ''}`
+    : '';
+  const currentName = currentAccount ? currentAccount.name : (placeholderText || 'Choose wallet');
+%>
+<div class="wallet-picker" data-wallet-picker>
+  <select id="<%= id %>" name="<%= name %>" class="wallet-picker-native" aria-label="<%= pickerLabel %>"
+          <%= isRequired ? 'required' : '' %> data-wallet-picker-native data-required-message="<%= requiredText %>">
+    <% if (placeholderText) { %>
+      <option value=""><%= placeholderText %></option>
+    <% } %>
+    <% walletOptions.forEach((account) => { %>
+      <option value="<%= account.id %>" <%= String(selected) === String(account.id) ? 'selected' : '' %>>
+        <%= account.name %> · <%= accountLabel(account.kind) %><%= account.archived ? ' (archived)' : '' %>
+      </option>
+    <% }) %>
+  </select>
+
+  <button type="button" class="wallet-picker-toggle<%= currentAccount ? '' : ' is-placeholder' %>"
+          id="<%= id %>-toggle" aria-haspopup="listbox" aria-expanded="false"
+          aria-label="<%= pickerLabel %>: <%= currentName %>"
+          data-wallet-picker-toggle data-wallet-picker-label="<%= pickerLabel %>" hidden>
+    <span class="wallet-row-icon wallet-picker-icon<%= currentAccount?.logo_file ? ' has-logo' : '' %>"
+          data-wallet-picker-icon aria-hidden="true">
+      <% if (currentAccount?.logo_file) { %>
+        <img src="<%= walletLogoUrl(currentAccount) %>" alt="">
+      <% } else if (currentAccount) { %>
+        <%- icon(accountIcon(currentAccount.kind)) %>
+      <% } else { %>
+        <%- icon('wallet') %>
+      <% } %>
+    </span>
+    <span class="wallet-picker-copy">
+      <strong data-wallet-picker-name><%= currentName %></strong>
+      <small data-wallet-picker-meta><%= currentMeta %></small>
+    </span>
+    <%- icon('chevron-down', 'wallet-picker-caret') %>
+  </button>
+
+  <ul class="wallet-picker-menu" role="listbox" aria-label="<%= pickerLabel %>" hidden data-wallet-picker-menu>
+    <% if (placeholderText) { %>
+      <li class="wallet-picker-option<%= selected ? '' : ' is-selected' %>" role="option" tabindex="-1"
+          data-value="" aria-selected="<%= selected ? 'false' : 'true' %>">
+        <span class="wallet-row-icon wallet-picker-icon" aria-hidden="true"><%- icon('wallet') %></span>
+        <span class="wallet-picker-option-copy"><strong><%= placeholderText %></strong></span>
+        <span class="wallet-picker-check"><%- icon('check') %></span>
+      </li>
+    <% } %>
+    <% walletOptions.forEach((account) => {
+         const isSelected = String(selected) === String(account.id); %>
+      <li class="wallet-picker-option<%= isSelected ? ' is-selected' : '' %><%= account.archived ? ' is-archived' : '' %>"
+          role="option" tabindex="-1" data-value="<%= account.id %>" aria-selected="<%= isSelected ? 'true' : 'false' %>">
+        <span class="wallet-row-icon wallet-picker-icon<%= account.logo_file ? ' has-logo' : '' %>" aria-hidden="true">
+          <% if (account.logo_file) { %>
+            <img src="<%= walletLogoUrl(account) %>" alt="" loading="lazy">
+          <% } else { %>
+            <%- icon(accountIcon(account.kind)) %>
+          <% } %>
+        </span>
+        <span class="wallet-picker-option-copy">
+          <strong><%= account.name %></strong>
+          <small><%= accountLabel(account.kind) %><%= account.archived ? ' · Archived' : '' %></small>
+        </span>
+        <span class="wallet-picker-check"><%- icon('check') %></span>
+      </li>
+    <% }) %>
+  </ul>
+  <p class="wallet-picker-error field-error" data-wallet-picker-error role="alert" hidden></p>
+</div>

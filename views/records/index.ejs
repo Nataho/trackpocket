@@ -72,17 +72,18 @@
           <option value="transfer" <%= filters.kind === 'transfer' ? 'selected' : '' %>>Transfers</option>
         </select>
       </label>
-      <label class="filter-field">
+      <div class="filter-field">
         <span>Wallet</span>
-        <select name="account">
-          <option value="">All wallets</option>
-          <% accounts.forEach((account) => { %>
-            <option value="<%= account.id %>" <%= filters.accountId === account.id ? 'selected' : '' %>>
-              <%= account.name %><%= account.archived ? ' (archived)' : '' %>
-            </option>
-          <% }) %>
-        </select>
-      </label>
+        <%- include('../partials/wallet-select', {
+          id: 'account',
+          name: 'account',
+          label: 'Wallet',
+          accounts,
+          selected: filters.accountId || '',
+          placeholder: 'All wallets',
+          required: false
+        }) %>
+      </div>
       <label class="filter-field">
         <span>Category</span>
         <select name="category">

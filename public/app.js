@@ -513,6 +513,171 @@ $$('[data-modal-close]').forEach((button) => {
   });
 });
 
+/* ---------- Wallet pickers ---------- */
+
+$$('[data-wallet-picker]').forEach((picker) => {
+  const select = $('[data-wallet-picker-native]', picker);
+  const toggle = $('[data-wallet-picker-toggle]', picker);
+  const menu = $('[data-wallet-picker-menu]', picker);
+  const error = $('[data-wallet-picker-error]', picker);
+  const triggerIcon = $('[data-wallet-picker-icon]', picker);
+  const triggerName = $('[data-wallet-picker-name]', picker);
+  const triggerMeta = $('[data-wallet-picker-meta]', picker);
+  if (!select || !toggle || !menu) return;
+  const options = $$('[role="option"]', menu);
+  const labelPrefix = toggle.dataset.walletPickerLabel || 'Wallet';
+  const label = select.id ? $(`label[for="${CSS.escape(select.id)}"]`) : null;
+
+  picker.classList.add('is-ready');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  toggle.hidden = false;
+  if (label) label.htmlFor = toggle.id;
+
+  function currentOption() {
+    return options.find((option) => option.dataset.value === select.value) || options[0];
+  }
+
+  function syncTrigger() {
+    const option = currentOption();
+    if (!option) return;
+    const sourceIcon = $('.wallet-row-icon', option);
+    if (sourceIcon && triggerIcon) {
+      triggerIcon.className = sourceIcon.className;
+      triggerIcon.innerHTML = sourceIcon.innerHTML;
+    }
+    const name = $('strong', option)?.textContent || '';
+    const meta = $('small', option)?.textContent || '';
+    if (triggerName) triggerName.textContent = name;
+    if (triggerMeta) triggerMeta.textContent = meta;
+    toggle.classList.toggle('is-placeholder', !select.value);
+    toggle.setAttribute('aria-label', `${labelPrefix}: ${name}`);
+    options.forEach((item) => {
+      const isSelected = item === option;
+      item.classList.toggle('is-selected', isSelected);
+      item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    });
+    picker.classList.remove('is-invalid');
+    if (error) error.hidden = true;
+  }
+
+  function closeMenu(restoreFocus = false) {
+    if (!picker.classList.contains('is-open')) return;
+    picker.classList.remove('is-open');
+    menu.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) toggle.focus();
+  }
+
+  function openMenu(focusTarget = 'selected') {
+    if (picker.classList.contains('is-open')) return;
+    $$('[data-wallet-picker].is-open').forEach((other) => {
+      if (other === picker) return;
+      other.classList.remove('is-open');
+      const otherMenu = $('[data-wallet-picker-menu]', other);
+      const otherToggle = $('[data-wallet-picker-toggle]', other);
+      if (otherMenu) otherMenu.hidden = true;
+      otherToggle?.setAttribute('aria-expanded', 'false');
+    });
+    menu.hidden = false;
+    picker.classList.add('is-open');
+    toggle.setAttribute('aria-expanded', 'true');
+    menu.style.left = '';
+    menu.style.top = '';
+    menu.style.bottom = '';
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight;
+    const pad = 12;
+    const menuRect = menu.getBoundingClientRect();
+    const toggleRect = toggle.getBoundingClientRect();
+    let shift = 0;
+    if (menuRect.right > viewportWidth - pad) shift -= menuRect.right - (viewportWidth - pad);
+    if (menuRect.left + shift < pad) shift += pad - (menuRect.left + shift);
+    if (shift) menu.style.left = `${shift}px`;
+    if (menuRect.bottom > viewportHeight - pad && toggleRect.top - pad >= menuRect.height) {
+      menu.style.top = 'auto';
+      menu.style.bottom = 'calc(100% + 5px)';
+    }
+    const selectedIndex = options.indexOf(currentOption());
+    const index =
+      focusTarget === 'last'
+        ? options.length - 1
+        : selectedIndex >= 0
+          ? selectedIndex
+          : 0;
+    options[index]?.focus();
+  }
+
+  function choose(value) {
+    select.value = value;
+    syncTrigger();
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    closeMenu(true);
+  }
+
+  toggle.addEventListener('click', () => {
+    if (picker.classList.contains('is-open')) closeMenu(true);
+    else openMenu();
+  });
+
+  toggle.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      openMenu(event.key === 'ArrowUp' ? 'last' : 'selected');
+    } else if (event.key === 'Escape') {
+      closeMenu(false);
+    }
+  });
+
+  menu.addEventListener('keydown', (event) => {
+    const index = options.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      options[(index + 1 + options.length) % options.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      options[(index - 1 + options.length) % options.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      options[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      options[options.length - 1]?.focus();
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (index >= 0) choose(options[index].dataset.value);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu(true);
+    }
+  });
+
+  options.forEach((option) => {
+    option.addEventListener('click', () => choose(option.dataset.value));
+  });
+
+  picker.addEventListener('focusout', (event) => {
+    if (!picker.contains(event.relatedTarget)) closeMenu(false);
+  });
+
+  select.addEventListener('change', syncTrigger);
+  select.addEventListener('invalid', (event) => {
+    event.preventDefault();
+    picker.classList.add('is-invalid');
+    if (error) {
+      error.textContent = select.dataset.requiredMessage || 'Choose a wallet.';
+      error.hidden = false;
+    }
+    toggle.focus();
+  });
+
+  document.addEventListener('pointerdown', (event) => {
+    if (picker.classList.contains('is-open') && !picker.contains(event.target)) closeMenu(false);
+  });
+
+  syncTrigger();
+});
+
 /* ---------- Record form ---------- */
 
 const recordForm = $('[data-record-form]');

@@ -86,13 +86,15 @@
 
     <div class="field" data-loan-account>
       <label for="account_id">Wallet</label>
-      <select id="account_id" name="account_id">
-        <% accounts.forEach((account) => { %>
-          <option value="<%= account.id %>" <%= String(values.account_id) === String(account.id) ? 'selected' : '' %>>
-            <%= account.name %> · <%= accountLabel(account.kind) %>
-          </option>
-        <% }) %>
-      </select>
+      <%- include('../partials/wallet-select', {
+        id: 'account_id',
+        name: 'account_id',
+        label: 'Wallet',
+        accounts,
+        selected: values.account_id,
+        placeholder: '',
+        required: false
+      }) %>
       <p class="field-hint">The matching record will point back to this loan.</p>
     </div>
   </section>

@@ -68,25 +68,30 @@
     <div class="form-grid form-grid--two">
       <div class="field">
         <label for="account_id" data-account-label>From wallet</label>
-        <select id="account_id" name="account_id" required>
-          <% accounts.forEach((account) => { %>
-            <option value="<%= account.id %>" <%= String(values.account_id) === String(account.id) ? 'selected' : '' %>>
-              <%= account.name %> · <%= accountLabel(account.kind) %><%= account.archived ? ' (archived)' : '' %>
-            </option>
-          <% }) %>
-        </select>
+        <%- include('../partials/wallet-select', {
+          id: 'account_id',
+          name: 'account_id',
+          label: 'From wallet',
+          accounts,
+          selected: values.account_id,
+          placeholder: '',
+          required: true,
+          requiredMessage: 'Choose a wallet.'
+        }) %>
       </div>
 
       <div class="field" data-transfer-field <%= values.kind === 'transfer' ? '' : 'hidden' %>>
         <label for="transfer_account_id">To wallet</label>
-        <select id="transfer_account_id" name="transfer_account_id" <%= values.kind === 'transfer' ? 'required' : '' %>>
-          <option value="">Choose destination</option>
-          <% accounts.forEach((account) => { %>
-            <option value="<%= account.id %>" <%= String(values.transfer_account_id) === String(account.id) ? 'selected' : '' %>>
-              <%= account.name %> · <%= accountLabel(account.kind) %><%= account.archived ? ' (archived)' : '' %>
-            </option>
-          <% }) %>
-        </select>
+        <%- include('../partials/wallet-select', {
+          id: 'transfer_account_id',
+          name: 'transfer_account_id',
+          label: 'To wallet',
+          accounts,
+          selected: values.transfer_account_id,
+          placeholder: 'Choose destination',
+          required: values.kind === 'transfer',
+          requiredMessage: 'Choose a destination wallet.'
+        }) %>
       </div>
 
       <div class="field">

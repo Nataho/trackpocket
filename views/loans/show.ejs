@@ -84,7 +84,12 @@
                 <strong><%= formatCents(payment.amount_cents) %></strong>
                 <span class="payment-meta">
                   <%= formatDate(payment.paid_on) %>
-                  <% if (payment.account_name) { %> · <%= payment.account_name %><% } %>
+                  <% if (payment.account_name) { %> · <%- include('../partials/wallet-mark', {
+                    id: payment.account_id,
+                    name: payment.account_name,
+                    kind: payment.account_kind,
+                    logoFile: payment.account_logo_file
+                  }) %><% } %>
                 </span>
                 <% if (payment.note) { %><span class="payment-note"><%= payment.note %></span><% } %>
               </span>
@@ -127,7 +132,14 @@
           </span>
           <span class="cash-link-copy">
             <strong><%= loan.disbursement.title %></strong>
-            <small><%= loan.disbursement.account_name %> · <%= formatDate(loan.disbursement.occurred_on) %></small>
+            <small>
+              <%- include('../partials/wallet-mark', {
+                id: loan.disbursement.account_id,
+                name: loan.disbursement.account_name,
+                kind: loan.disbursement.account_kind,
+                logoFile: loan.disbursement.account_logo_file
+              }) %> · <%= formatDate(loan.disbursement.occurred_on) %>
+            </small>
           </span>
           <strong class="<%= loan.direction === 'owed_to_me' ? '' : 'is-in' %>">
             <%= loan.direction === 'owed_to_me' ? '−' : '+' %><%= formatCents(loan.principal_cents) %>
@@ -200,16 +212,19 @@
             <span>Date</span>
             <input name="paid_on" type="date" value="<%= paymentDefaults.paid_on %>" required>
           </label>
-          <label class="field">
-            <span>Wallet</span>
-            <select name="account_id" required>
-              <% accounts.forEach((account) => { %>
-                <option value="<%= account.id %>" <%= String(paymentDefaults.account_id) === String(account.id) ? 'selected' : '' %>>
-                  <%= account.name %>
-                </option>
-              <% }) %>
-            </select>
-          </label>
+          <div class="field">
+            <label for="payment_account_id">Wallet</label>
+            <%- include('../partials/wallet-select', {
+              id: 'payment_account_id',
+              name: 'account_id',
+              label: 'Wallet',
+              accounts,
+              selected: paymentDefaults.account_id,
+              placeholder: '',
+              required: true,
+              requiredMessage: 'Choose a wallet.'
+            }) %>
+          </div>
           <label class="field">
             <span>Note <span class="label-hint">optional</span></span>
             <input name="note" type="text" maxlength="500" placeholder="Cash, transfer, reference…">

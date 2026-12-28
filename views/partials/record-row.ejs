@@ -15,14 +15,24 @@
     </span>
     <span class="record-meta">
       <% if (record.kind === 'transfer') { %>
-        <span>Transfer to <%= record.transfer_account_name %></span>
+        <span>Transfer to <%- include('../partials/wallet-mark', {
+          id: record.transfer_account_id,
+          name: record.transfer_account_name,
+          kind: record.transfer_account_kind,
+          logoFile: record.transfer_account_logo_file
+        }) %></span>
       <% } else if (record.is_adjustment) { %>
         <span>Balance adjustment</span>
       <% } else { %>
         <span><%= record.category_name || recordBadge(record) %></span>
       <% } %>
       <span class="meta-dot">·</span>
-      <span><%= record.account_name %></span>
+      <%- include('../partials/wallet-mark', {
+        id: record.account_id,
+        name: record.account_name,
+        kind: record.account_kind,
+        logoFile: record.account_logo_file
+      }) %>
       <span class="meta-dot">·</span>
       <span><%= dateLabel(record.occurred_on) %></span>
     </span>

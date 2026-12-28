@@ -470,6 +470,9 @@ test('Trackpocket core flow', async (t) => {
   for (const route of [
     '/',
     '/settings/wallets',
+    '/records',
+    '/records/new',
+    '/loans/new',
     `/records?account=${gcash.id}&month=all`,
     `/wallets/${gcash.id}/recount`
   ]) {

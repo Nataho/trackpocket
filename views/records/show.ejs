@@ -58,12 +58,27 @@
       </div>
       <div>
         <dt>Wallet</dt>
-        <dd><%= record.account_name %> <span class="muted-text">(<%= accountLabel(record.account_kind) %>)</span></dd>
+        <dd>
+          <%- include('../partials/wallet-mark', {
+            id: record.account_id,
+            name: record.account_name,
+            kind: record.account_kind,
+            logoFile: record.account_logo_file
+          }) %>
+          <span class="muted-text">(<%= accountLabel(record.account_kind) %>)</span>
+        </dd>
       </div>
       <% if (record.kind === 'transfer') { %>
         <div>
           <dt>Destination</dt>
-          <dd><%= record.transfer_account_name %></dd>
+          <dd>
+            <%- include('../partials/wallet-mark', {
+              id: record.transfer_account_id,
+              name: record.transfer_account_name,
+              kind: record.transfer_account_kind,
+              logoFile: record.transfer_account_logo_file
+            }) %>
+          </dd>
         </div>
       <% } else { %>
         <div>

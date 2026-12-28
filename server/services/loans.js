@@ -47,7 +47,8 @@ export function getLoan(db, loanId) {
   if (!loan) return null;
   loan.payments = db
     .prepare(
-      `SELECT p.*, r.account_id, a.name AS account_name
+      `SELECT p.*, r.account_id, a.name AS account_name, a.kind AS account_kind,
+              a.logo_file AS account_logo_file
        FROM loan_payments p
        LEFT JOIN records r ON r.id = p.record_id
        LEFT JOIN accounts a ON a.id = r.account_id
@@ -58,7 +59,8 @@ export function getLoan(db, loanId) {
   loan.disbursement = loan.disbursement_record_id
     ? db
         .prepare(
-          `SELECT r.*, a.name AS account_name
+          `SELECT r.*, a.name AS account_name, a.kind AS account_kind,
+                  a.logo_file AS account_logo_file
            FROM records r JOIN accounts a ON a.id = r.account_id
            WHERE r.id = ?`
         )
