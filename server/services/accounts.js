@@ -34,6 +34,21 @@ export function getAccount(db, accountId) {
   return db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId) || null;
 }
 
+export function mostUsedAccountId(db) {
+  const row = db
+    .prepare(
+      `SELECT r.account_id AS id
+       FROM records r
+       JOIN accounts a ON a.id = r.account_id
+       WHERE a.archived = 0
+       GROUP BY r.account_id
+       ORDER BY COUNT(*) DESC, a.sort ASC, a.id ASC
+       LIMIT 1`
+    )
+    .get();
+  return row ? row.id : null;
+}
+
 export function getAccountWithBalance(db, accountId) {
   return (
     db

@@ -3,7 +3,7 @@ import { currentMonthIso, isIsoMonth, todayIso } from '../dates.js';
 import { setFlash } from '../flash.js';
 import { wantsJson } from '../http.js';
 import { centsToInput, parseAmountToCents } from '../money.js';
-import { listAccounts } from '../services/accounts.js';
+import { listAccounts, mostUsedAccountId } from '../services/accounts.js';
 import { listCategories } from '../services/categories.js';
 import { removePhotoFiles, savePhoto } from '../services/photos.js';
 import {
@@ -170,10 +170,11 @@ export function recordsRouter({ db, config }) {
       ? req.query.kind
       : 'expense';
     const accounts = listAccounts(db);
+    const mostUsed = mostUsedAccountId(db);
     const values = {
       kind,
       amount: '',
-      account_id: accounts[0] ? String(accounts[0].id) : '',
+      account_id: mostUsed ? String(mostUsed) : accounts[0] ? String(accounts[0].id) : '',
       transfer_account_id: '',
       category_id: '',
       title: '',
