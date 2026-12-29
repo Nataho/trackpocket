@@ -1,4 +1,5 @@
 import { buildTheme, tokensToStyleObject } from '/shared/theme.js';
+import { parseRecountCents } from '/shared/recount-amount.js';
 import { initBalanceCharts } from '/chart.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -975,28 +976,9 @@ if (recountForm) {
   const label = $('[data-recount-preview-label]', recountForm);
   const amount = $('[data-recount-preview-amount]', recountForm);
 
-  function parseRecountAmount(value) {
-    let raw = String(value || '').trim();
-    if (!raw) return null;
-    let negative = false;
-    if (raw.startsWith('(') && raw.endsWith(')')) {
-      negative = true;
-      raw = raw.slice(1, -1).trim();
-    }
-    if (raw.startsWith('-')) {
-      negative = true;
-      raw = raw.slice(1).trim();
-    } else if (raw.startsWith('+')) {
-      raw = raw.slice(1).trim();
-    }
-    raw = raw.replace(/php/gi, '').replace(/₱/g, '').replace(/[\s\u00a0]/g, '');
-    if (!raw.includes('.') && /,\d{1,2}$/.test(raw)) raw = raw.replace(/,(\d{1,2})$/, '.$1');
-    else raw = raw.replace(/,/g, '');
-    if (!/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
-    const [whole, fraction = ''] = raw.split('.');
-    const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-    if (!Number.isSafeInteger(cents)) return null;
-    return negative ? -cents : cents;
+  function isRecountExpression(raw) {
+    const compact = raw.replace(/[\s\u00a0]/g, '');
+    return /[*+]/.test(compact) || /-/.test(compact.slice(1));
   }
 
   function formatRecountMoney(cents) {
@@ -1022,23 +1004,32 @@ if (recountForm) {
       setRecountPreview('Enter the actual balance to see the adjustment.', '', 'is-invalid');
       return;
     }
-    const actualCents = parseRecountAmount(raw);
-    if (actualCents === null) {
-      setRecountPreview('Enter a valid actual balance with up to two decimals.', '', 'is-invalid');
+    let actualCents;
+    try {
+      actualCents = parseRecountCents(raw);
+    } catch {
+      setRecountPreview('Enter a valid amount or calculation, like 10*10+5*4.', '', 'is-invalid');
       return;
     }
+    const actualPrefix = isRecountExpression(raw)
+      ? `Actual ${formatRecountMoney(actualCents)} · `
+      : '';
     const difference = actualCents - currentCents;
     if (difference === 0) {
-      setRecountPreview('Tracked balance already matches. Nothing to adjust.', formatRecountMoney(0), 'is-balanced');
+      setRecountPreview(
+        `${actualPrefix}Tracked balance already matches. Nothing to adjust.`,
+        formatRecountMoney(0),
+        'is-balanced'
+      );
     } else if (difference > 0) {
       setRecountPreview(
-        'This will add an income adjustment',
+        `${actualPrefix}This will add an income adjustment`,
         `+${formatRecountMoney(difference)}`,
         'is-income'
       );
     } else {
       setRecountPreview(
-        'This will add an expense adjustment',
+        `${actualPrefix}This will add an expense adjustment`,
         formatRecountMoney(difference),
         'is-expense'
       );

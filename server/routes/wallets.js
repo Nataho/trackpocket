@@ -2,13 +2,14 @@ import { createReadStream, existsSync } from 'node:fs';
 import express, { Router } from 'express';
 import { setFlash } from '../flash.js';
 import { wantsJson } from '../http.js';
-import { formatCents, parseAmountToCents } from '../money.js';
+import { formatCents } from '../money.js';
 import { getAccount, getAccountWithBalance } from '../services/accounts.js';
 import { photoAbsolutePath } from '../services/photos.js';
 import { recountWallet } from '../services/recounts.js';
 import { deleteWalletLogo, saveWalletLogo } from '../services/wallet-logos.js';
 import { ValidationError, text } from '../validation.js';
 import { walletLogoUrl } from '../view-helpers.js';
+import { parseRecountCents } from '../../shared/recount-amount.js';
 
 export function walletsRouter({ db, config }) {
   const router = Router();
@@ -107,10 +108,7 @@ export function walletsRouter({ db, config }) {
     try {
       let actualCents;
       try {
-        actualCents = parseAmountToCents(req.body.actual_balance, {
-          allowZero: true,
-          allowNegative: true
-        });
+        actualCents = parseRecountCents(req.body.actual_balance);
       } catch (error) {
         throw new ValidationError(error.message);
       }

@@ -44,10 +44,10 @@
       <div class="money-input money-input--lg">
         <span class="money-prefix">₱</span>
         <input id="actual_balance" name="actual_balance" type="text" inputmode="decimal"
-               autocomplete="off" value="<%= values.actual %>" placeholder="0.00" required autofocus
+               autocomplete="off" value="<%= values.actual %>" placeholder="0.00 or 10*10+5*4" required autofocus
                data-recount-actual>
       </div>
-      <p class="field-hint">Enter what the bank app, e-wallet, or cash in hand shows today. Negative amounts are allowed for overdrawn accounts.</p>
+      <p class="field-hint">Enter what the bank app, e-wallet, or cash in hand shows today. You can also add and multiply counts, like 10*10+5*4+1*3+0.25*5. Negative amounts are allowed for overdrawn accounts.</p>
     </div>
 
     <div class="recount-preview" data-recount-preview>
