@@ -971,6 +971,7 @@ const recountForm = $('[data-recount-form]');
 
 if (recountForm) {
   const currentCents = Number(recountForm.dataset.currentCents || 0);
+  const walletName = recountForm.dataset.walletName || 'this wallet';
   const input = $('[data-recount-actual]', recountForm);
   const preview = $('[data-recount-preview]', recountForm);
   const label = $('[data-recount-preview-label]', recountForm);
@@ -1002,6 +1003,7 @@ if (recountForm) {
     const raw = input?.value.trim() || '';
     if (!raw) {
       setRecountPreview('Enter the actual balance to see the adjustment.', '', 'is-invalid');
+      recountForm.dataset.confirm = `Save this recount for ${walletName}?`;
       return;
     }
     let actualCents;
@@ -1009,6 +1011,7 @@ if (recountForm) {
       actualCents = parseRecountCents(raw);
     } catch {
       setRecountPreview('Enter a valid amount or calculation, like 10*10+5*4.', '', 'is-invalid');
+      recountForm.dataset.confirm = `Save this recount for ${walletName}?`;
       return;
     }
     const actualPrefix = isRecountExpression(raw)
@@ -1016,18 +1019,29 @@ if (recountForm) {
       : '';
     const difference = actualCents - currentCents;
     if (difference === 0) {
+      recountForm.dataset.confirm =
+        `${walletName} already matches ${formatRecountMoney(actualCents)}. ` +
+        'Saving will not create an adjustment. Continue?';
       setRecountPreview(
         `${actualPrefix}Tracked balance already matches. Nothing to adjust.`,
         formatRecountMoney(0),
         'is-balanced'
       );
     } else if (difference > 0) {
+      recountForm.dataset.confirm =
+        `Save recount for ${walletName}? Actual balance ${formatRecountMoney(actualCents)} — ` +
+        `this adds an income adjustment of +${formatRecountMoney(difference)}. ` +
+        'You can undo it by deleting that adjustment record.';
       setRecountPreview(
         `${actualPrefix}This will add an income adjustment`,
         `+${formatRecountMoney(difference)}`,
         'is-income'
       );
     } else {
+      recountForm.dataset.confirm =
+        `Save recount for ${walletName}? Actual balance ${formatRecountMoney(actualCents)} — ` +
+        `this adds an expense adjustment of ${formatRecountMoney(difference)}. ` +
+        'You can undo it by deleting that adjustment record.';
       setRecountPreview(
         `${actualPrefix}This will add an expense adjustment`,
         formatRecountMoney(difference),

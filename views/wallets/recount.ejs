@@ -18,7 +18,8 @@
 <% } %>
 
 <form method="post" action="/wallets/<%= wallet.id %>/recount" class="recount-form"
-      data-recount-form data-current-cents="<%= wallet.balance_cents %>">
+      data-recount-form data-current-cents="<%= wallet.balance_cents %>"
+      data-wallet-name="<%= wallet.name %>" data-confirm="Save this recount?">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
 
   <section class="panel form-panel">
