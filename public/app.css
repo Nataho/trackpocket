@@ -1058,6 +1058,13 @@ pre {
   white-space: nowrap;
 }
 
+.record-fee {
+  color: var(--danger);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .record-date {
   color: var(--faint);
   font-size: 10.5px;
@@ -5522,7 +5529,7 @@ a.loan-summary-card:hover {
     font-size: 10.5px;
   }
 
-  .record-meta span:nth-last-child(-n + 2) {
+  .record-meta > span:nth-last-child(-n + 2) {
     display: none;
   }
 

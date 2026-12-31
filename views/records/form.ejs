@@ -98,6 +98,16 @@
         <label for="occurred_on">Date</label>
         <input id="occurred_on" name="occurred_on" type="date" value="<%= values.occurred_on %>" required>
       </div>
+
+      <div class="field" data-fee-field <%= values.kind === 'transfer' ? '' : 'hidden' %>>
+        <label for="fee">Transfer fee <span class="label-hint">optional</span></label>
+        <span class="money-input">
+          <span class="money-prefix">₱</span>
+          <input id="fee" name="fee" type="text" inputmode="decimal" autocomplete="off"
+                 value="<%= values.fee %>" placeholder="0.00">
+        </span>
+        <small class="field-hint">Extra charge taken from the From wallet.</small>
+      </div>
     </div>
   </section>
 

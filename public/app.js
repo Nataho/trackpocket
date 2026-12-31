@@ -687,6 +687,7 @@ if (recordForm) {
   const kindInputs = $$('input[name="kind"]', recordForm);
   const accountLabel = $('[data-account-label]', recordForm);
   const transferField = $('[data-transfer-field]', recordForm);
+  const feeField = $('[data-fee-field]', recordForm);
   const categorySection = $('[data-category-section]', recordForm);
   const titleInput = $('[data-title-input]', recordForm);
   const photoInput = $('[data-photo-input]', recordForm);
@@ -711,6 +712,7 @@ if (recordForm) {
       const select = $('select', transferField);
       if (select) select.required = isTransfer;
     }
+    if (feeField) feeField.hidden = !isTransfer;
     if (categorySection) categorySection.hidden = isTransfer;
     if (titleInput) {
       titleInput.required = !isTransfer;

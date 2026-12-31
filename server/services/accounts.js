@@ -9,7 +9,7 @@ const BALANCE_SQL = `
       CASE
         WHEN r.kind = 'income' AND r.account_id = a.id THEN r.amount_cents
         WHEN r.kind = 'expense' AND r.account_id = a.id THEN -r.amount_cents
-        WHEN r.kind = 'transfer' AND r.account_id = a.id THEN -r.amount_cents
+        WHEN r.kind = 'transfer' AND r.account_id = a.id THEN -(r.amount_cents + r.fee_cents)
         WHEN r.kind = 'transfer' AND r.transfer_account_id = a.id THEN r.amount_cents
         ELSE 0
       END

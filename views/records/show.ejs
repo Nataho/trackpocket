@@ -80,6 +80,12 @@
             }) %>
           </dd>
         </div>
+        <% if (Number(record.fee_cents) > 0) { %>
+          <div>
+            <dt>Transfer fee</dt>
+            <dd><%= formatCents(record.fee_cents) %></dd>
+          </div>
+        <% } %>
       <% } else { %>
         <div>
           <dt>Category</dt>

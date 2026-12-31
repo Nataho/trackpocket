@@ -27,6 +27,14 @@ function parseRecordForm(body = {}) {
   const accountId = id(body.account_id, 'wallet');
   const transferAccountId =
     kind === 'transfer' ? id(body.transfer_account_id, 'destination wallet') : null;
+  let feeCents = 0;
+  if (kind === 'transfer' && String(body.fee ?? '').trim()) {
+    try {
+      feeCents = parseAmountToCents(body.fee, { allowZero: true });
+    } catch (error) {
+      throw new ValidationError(`Fee: ${error.message}`);
+    }
+  }
   const categoryId = kind !== 'transfer' && body.category_id ? id(body.category_id, 'category') : null;
   const title = text(body.title, {
     name: kind === 'transfer' ? 'a title' : 'a title',
@@ -39,6 +47,7 @@ function parseRecordForm(body = {}) {
   return {
     kind,
     amountCents,
+    feeCents,
     accountId,
     transferAccountId,
     categoryId,
@@ -53,6 +62,7 @@ function bodyValues(body = {}) {
   return {
     kind,
     amount: body.amount ?? '',
+    fee: body.fee ?? '',
     account_id: body.account_id ?? '',
     transfer_account_id: body.transfer_account_id ?? '',
     category_id: body.category_id ?? '',
@@ -66,6 +76,7 @@ function valuesFromRecord(record) {
   return {
     kind: record.kind,
     amount: centsToInput(record.amount_cents),
+    fee: Number(record.fee_cents) > 0 ? centsToInput(record.fee_cents) : '',
     account_id: String(record.account_id),
     transfer_account_id: record.transfer_account_id ? String(record.transfer_account_id) : '',
     category_id: record.category_id ? String(record.category_id) : '',
@@ -174,6 +185,7 @@ export function recordsRouter({ db, config }) {
     const values = {
       kind,
       amount: '',
+      fee: '',
       account_id: mostUsed ? String(mostUsed) : accounts[0] ? String(accounts[0].id) : '',
       transfer_account_id: '',
       category_id: '',

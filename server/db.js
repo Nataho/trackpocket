@@ -128,6 +128,14 @@ const MIGRATIONS = [
         ALTER TABLE accounts ADD COLUMN logo_mime TEXT;
       `);
     }
+  },
+  {
+    version: 4,
+    up(db) {
+      db.exec(`
+        ALTER TABLE records ADD COLUMN fee_cents INTEGER NOT NULL DEFAULT 0;
+      `);
+    }
   }
 ];
 

@@ -39,6 +39,9 @@
   </span>
   <span class="record-side">
     <span class="record-amount is-<%= recordDirection(record.kind) %>"><%= recordAmount(record) %></span>
+    <% if (record.kind === 'transfer' && Number(record.fee_cents) > 0) { %>
+      <span class="record-fee">+ <%= formatCents(record.fee_cents) %> fee</span>
+    <% } %>
     <span class="record-date"><%= formatDate(record.occurred_on, { short: true }) %></span>
   </span>
 </a>

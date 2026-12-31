@@ -48,7 +48,7 @@ export function getBalanceHistory(db, { days = 365 } = {}) {
 
   const rows = db
     .prepare(
-      `SELECT occurred_on, kind, amount_cents, account_id, transfer_account_id
+      `SELECT occurred_on, kind, amount_cents, fee_cents, account_id, transfer_account_id
        FROM records
        WHERE occurred_on >= ? AND occurred_on <= ?`
     )
@@ -62,7 +62,7 @@ export function getBalanceHistory(db, { days = 365 } = {}) {
     } else if (record.kind === 'expense') {
       addDelta(record.account_id, record.occurred_on, -amount);
     } else if (record.kind === 'transfer') {
-      addDelta(record.account_id, record.occurred_on, -amount);
+      addDelta(record.account_id, record.occurred_on, -(amount + (Number(record.fee_cents) || 0)));
       if (record.transfer_account_id) {
         addDelta(record.transfer_account_id, record.occurred_on, amount);
       }

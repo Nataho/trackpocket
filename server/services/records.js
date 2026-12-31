@@ -91,7 +91,11 @@ export function listRecords(db, filters = {}) {
     .prepare(
       `SELECT
          COALESCE(SUM(CASE WHEN r.kind = 'income' AND r.loan_id IS NULL THEN r.amount_cents ELSE 0 END), 0) AS income_cents,
-         COALESCE(SUM(CASE WHEN r.kind = 'expense' AND r.loan_id IS NULL THEN r.amount_cents ELSE 0 END), 0) AS expense_cents,
+         COALESCE(SUM(CASE
+           WHEN r.kind = 'expense' AND r.loan_id IS NULL THEN r.amount_cents
+           WHEN r.kind = 'transfer' THEN r.fee_cents
+           ELSE 0
+         END), 0) AS expense_cents,
          COALESCE(SUM(CASE WHEN r.kind = 'transfer' THEN r.amount_cents ELSE 0 END), 0) AS transfer_cents
        FROM records r ${filter.sql}`
     )
@@ -175,6 +179,7 @@ export function insertRecordRow(
   {
     kind,
     amountCents,
+    feeCents = 0,
     accountId,
     transferAccountId = null,
     categoryId = null,
@@ -190,13 +195,14 @@ export function insertRecordRow(
   const result = db
     .prepare(
       `INSERT INTO records
-        (kind, amount_cents, account_id, transfer_account_id, category_id, title, note, occurred_on,
-         loan_id, loan_role, is_adjustment, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (kind, amount_cents, fee_cents, account_id, transfer_account_id, category_id, title, note,
+         occurred_on, loan_id, loan_role, is_adjustment, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       kind,
       amountCents,
+      kind === 'transfer' ? feeCents || 0 : 0,
       accountId,
       kind === 'transfer' ? transferAccountId : null,
       kind === 'transfer' ? null : categoryId || null,
@@ -234,6 +240,7 @@ export function updateRecord(db, recordId, input) {
     `UPDATE records SET
        kind = ?,
        amount_cents = ?,
+       fee_cents = ?,
        account_id = ?,
        transfer_account_id = ?,
        category_id = ?,
@@ -245,6 +252,7 @@ export function updateRecord(db, recordId, input) {
   ).run(
     input.kind,
     input.amountCents,
+    input.kind === 'transfer' ? input.feeCents || 0 : 0,
     input.accountId,
     input.kind === 'transfer' ? input.transferAccountId : null,
     input.kind === 'transfer' ? null : input.categoryId || null,
@@ -274,7 +282,11 @@ export function monthSummary(db, month = currentMonthIso()) {
     .prepare(
       `SELECT
         COALESCE(SUM(CASE WHEN kind = 'income' AND loan_id IS NULL THEN amount_cents ELSE 0 END), 0) AS income_cents,
-        COALESCE(SUM(CASE WHEN kind = 'expense' AND loan_id IS NULL THEN amount_cents ELSE 0 END), 0) AS expense_cents,
+        COALESCE(SUM(CASE
+          WHEN kind = 'expense' AND loan_id IS NULL THEN amount_cents
+          WHEN kind = 'transfer' THEN fee_cents
+          ELSE 0
+        END), 0) AS expense_cents,
         COALESCE(SUM(CASE WHEN kind = 'transfer' THEN amount_cents ELSE 0 END), 0) AS transfer_cents,
         COUNT(*) AS record_count
        FROM records
